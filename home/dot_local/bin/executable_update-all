@@ -2,7 +2,7 @@
 # Unified update script for all package managers and tools
 # Updates: system packages, home-manager, uv, rust, nix, devenv, bun, pi,
 #          hunk, little-coder, vortix, slumber, lean-ctx, tealdeer cache, flatpak,
-#          python-lsp-server, gopls, choose, serena, absurdctl, mergiraf, neo
+#          python-lsp-server, gopls, choose, serena, absurdctl, sqlit, mergiraf, neo
 # Note: emacs is a system package (updated by step 1, paru/pacman); its
 #       elpaca packages update inside Emacs via `M-x elpaca-update-all`, not here.
 # Note: leaf is an AUR system package (updated by step 1, paru/pacman);
@@ -10,12 +10,20 @@
 
 set -e
 
-# Colors for output
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-BLUE='\033[0;34m'
-NC='\033[0m' # No Color
+# Colors for output; disabled when stdout is not a terminal so piped logs stay clean
+if [ -t 1 ]; then
+    RED='\033[0;31m'
+    GREEN='\033[0;32m'
+    YELLOW='\033[1;33m'
+    BLUE='\033[0;34m'
+    NC='\033[0m' # No Color
+else
+    RED=''
+    GREEN=''
+    YELLOW=''
+    BLUE=''
+    NC=''
+fi
 
 # Print colored status
 print_status() {
@@ -36,46 +44,53 @@ FAILED=0
 # ============================================================================
 # 1. System Packages (pacman/apt/dnf/apk)
 # ============================================================================
+update_arch_pkgs() {
+    if command -v paru >/dev/null 2>&1; then
+        paru -Syu --noconfirm
+    elif command -v yay >/dev/null 2>&1; then
+        yay -Syu --noconfirm
+    else
+        sudo pacman -Syu --noconfirm
+    fi
+}
+
+update_debian_pkgs() {
+    sudo apt-get update && sudo apt-get upgrade -y
+}
+
+update_fedora_pkgs() {
+    sudo dnf upgrade -y
+}
+
+update_alpine_pkgs() {
+    sudo apk update && sudo apk upgrade
+}
+
 print_status "Updating system packages..."
 
 if [ -f /etc/os-release ]; then
     . /etc/os-release
-    
+
     case "$ID" in
         arch|cachyos|manjaro|endeavouros)
-            if command -v paru >/dev/null 2>&1; then
-                paru -Syu --noconfirm || FAILED=$((FAILED + 1))
-            elif command -v yay >/dev/null 2>&1; then
-                yay -Syu --noconfirm || FAILED=$((FAILED + 1))
-            else
-                sudo pacman -Syu --noconfirm || FAILED=$((FAILED + 1))
-            fi
+            update_arch_pkgs || FAILED=$((FAILED + 1))
             ;;
         ubuntu|debian|linuxmint|pop)
-            sudo apt-get update && sudo apt-get upgrade -y || FAILED=$((FAILED + 1))
+            update_debian_pkgs || FAILED=$((FAILED + 1))
             ;;
         fedora|rhel|centos|rocky|almalinux)
-            sudo dnf upgrade -y || FAILED=$((FAILED + 1))
+            update_fedora_pkgs || FAILED=$((FAILED + 1))
             ;;
         alpine)
-            sudo apk update && sudo apk upgrade || FAILED=$((FAILED + 1))
+            update_alpine_pkgs || FAILED=$((FAILED + 1))
             ;;
         *)
-            if echo "$ID_LIKE" | grep -q "arch"; then
-                if command -v paru >/dev/null 2>&1; then
-                    paru -Syu --noconfirm || FAILED=$((FAILED + 1))
-                elif command -v yay >/dev/null 2>&1; then
-                    yay -Syu --noconfirm || FAILED=$((FAILED + 1))
-                else
-                    sudo pacman -Syu --noconfirm || FAILED=$((FAILED + 1))
-                fi
-            elif echo "$ID_LIKE" | grep -q "debian"; then
-                sudo apt-get update && sudo apt-get upgrade -y || FAILED=$((FAILED + 1))
-            elif echo "$ID_LIKE" | grep -q "rhel\|fedora"; then
-                sudo dnf upgrade -y || FAILED=$((FAILED + 1))
-            else
-                print_warning "Unknown distribution, skipping system package updates"
-            fi
+            case "${ID_LIKE:-}" in
+                *arch*)   update_arch_pkgs || FAILED=$((FAILED + 1)) ;;
+                *debian*) update_debian_pkgs || FAILED=$((FAILED + 1)) ;;
+                *rhel*|*fedora*) update_fedora_pkgs || FAILED=$((FAILED + 1)) ;;
+                *) print_warning "Unknown distribution, skipping system package updates" ;;
+            esac
             ;;
     esac
 fi
@@ -98,7 +113,7 @@ fi
 if command -v uv >/dev/null 2>&1; then
     print_status "Updating uv..."
     uv self update || FAILED=$((FAILED + 1))
-    print_status "Updating uv tools (sqlit, serena, absurdctl, etc.)..."
+    print_status "Updating uv tools (sqlit, serena, absurdctl, python-lsp-server, etc.)..."
     uv tool upgrade --all || FAILED=$((FAILED + 1))
     # Note: after absurdctl upgrade, run `absurdctl migrate` if schema changed
 else
@@ -116,26 +131,27 @@ else
 fi
 
 # ============================================================================
-# 4b. Cargo tools (choose)
+# 5. Cargo tools (choose)
 # ============================================================================
 if command -v cargo >/dev/null 2>&1 && command -v choose >/dev/null 2>&1; then
     print_status "Updating choose..."
-    cargo install choose 2>/dev/null || print_warning "choose update failed (may already be latest)"
+    # --quiet hides only the benign "already installed, use --force" notice
+    # that cargo prints to stderr; real errors still surface.
+    cargo install choose --quiet || print_warning "choose update failed"
 fi
 
 # ============================================================================
-# 5. Nix packages
+# 6. Nix packages
 # ============================================================================
 if command -v nix >/dev/null 2>&1; then
     print_status "Upgrading Nix profile packages..."
     nix profile upgrade '.*' || print_warning "Could not upgrade Nix profile packages"
-
 else
     print_warning "nix not found, skipping"
 fi
 
 # ============================================================================
-# 6. devenv
+# 7. devenv
 # ============================================================================
 # devenv is now managed declaratively via home-manager (home.packages), so
 # the binary itself is updated by step 2 (nix flake update + home-manager
@@ -147,7 +163,7 @@ if command -v devenv >/dev/null 2>&1 && [ -f "$HOME/devenv.nix" ]; then
 fi
 
 # ============================================================================
-# 7. Bun (if installed)
+# 8. Bun (if installed)
 # ============================================================================
 if command -v bun >/dev/null 2>&1; then
     print_status "Updating Bun..."
@@ -157,7 +173,7 @@ else
 fi
 
 # ============================================================================
-# 8. Vortix (VPN TUI)
+# 9. Vortix (VPN TUI)
 # ============================================================================
 if command -v vortix >/dev/null 2>&1; then
     print_status "Updating vortix..."
@@ -191,12 +207,17 @@ if command -v pi >/dev/null 2>&1; then
 fi
 
 # ============================================================================
-# 12b. Rebuild pi's native Node addons (fixes ABI mismatches, e.g.
-#      "Module did not self-register" from better-sqlite3). This happens
-#      because pi runs on Nix-managed node (see ~/.pi/agent/bin/pi), so a
-#      home-manager node upgrade (step 2) or a bun-driven reinstall of
-#      extensions (step 12) can leave native modules compiled against a
-#      stale NODE_MODULE_VERSION.
+# 13. Rebuild pi's native Node addons (fixes ABI mismatches, e.g.
+#     "Module did not self-register" from better-sqlite3). This happens
+#     because pi runs on Nix-managed node (see ~/.pi/agent/bin/pi), so a
+#     home-manager node upgrade (step 2) or a bun-driven reinstall of
+#     extensions (step 12) can leave native modules compiled against a
+#     stale NODE_MODULE_VERSION.
+#
+#     Only node-gyp builds (build/Release/*.node) are checked: they are
+#     ABI-locked to NODE_MODULE_VERSION. Prebuilt napi/platform binaries
+#     packages ship elsewhere (prebuilds/, *-linux-x64-gnu/) are ABI-stable
+#     and would only produce false positives (e.g. the darwin/win32 ones).
 # ============================================================================
 PI_NPM_DIR="$HOME/.pi/agent/npm"
 PI_NODE="$HOME/.nix-profile/bin/node"
@@ -204,11 +225,14 @@ PI_NPM_BIN="$HOME/.nix-profile/bin/npm"
 if command -v pi >/dev/null 2>&1 && [ -d "$PI_NPM_DIR/node_modules" ] && [ -x "$PI_NODE" ] && [ -x "$PI_NPM_BIN" ]; then
     print_status "Checking pi extension native modules for ABI mismatches..."
     BROKEN_PKGS=""
+    # shellcheck disable=SC2044  # npm package paths cannot contain whitespace
     for so in $(find "$PI_NPM_DIR/node_modules" -name "*.node" -path "*/build/Release/*" 2>/dev/null); do
-        if ! "$PI_NODE" -e "require('$so')" >/dev/null 2>&1; then
-            pkg_dir=$(echo "$so" | sd '/build/Release/.*' '')
-            pkg_name=$("$PI_NODE" -e "console.log(require('$pkg_dir/package.json').name)" 2>/dev/null)
-            if [ -n "$pkg_name" ]; then
+        # Paths go through argv, not string-interpolated JS; every $(...)
+        # assignment is guarded because an unguarded failure aborts under set -e.
+        if ! "$PI_NODE" -e "require(process.argv[1])" "$so" >/dev/null 2>&1; then
+            pkg_dir=${so%/build/Release/*}
+            pkg_name=$("$PI_NODE" -e "console.log(require(process.argv[1]).name)" "$pkg_dir/package.json" 2>/dev/null || :)
+            if [ -n "$pkg_name" ] && [ "$pkg_name" != "undefined" ]; then
                 BROKEN_PKGS="$BROKEN_PKGS $pkg_name"
             fi
         fi
@@ -217,10 +241,15 @@ if command -v pi >/dev/null 2>&1 && [ -d "$PI_NPM_DIR/node_modules" ] && [ -x "$
         print_warning "ABI mismatch found, rebuilding:$BROKEN_PKGS"
         (
             cd "$PI_NPM_DIR" || exit 1
+            rebuild_failed=0
             for pkg_name in $BROKEN_PKGS; do
                 print_status "Rebuilding $pkg_name for $("$PI_NODE" --version)..."
-                "$PI_NODE" "$PI_NPM_BIN" rebuild "$pkg_name" || print_warning "Failed to rebuild $pkg_name"
+                if ! "$PI_NODE" "$PI_NPM_BIN" rebuild "$pkg_name"; then
+                    print_warning "Failed to rebuild $pkg_name"
+                    rebuild_failed=1
+                fi
             done
+            exit "$rebuild_failed"
         ) || FAILED=$((FAILED + 1))
     else
         print_status "Pi native modules OK"
@@ -228,7 +257,7 @@ if command -v pi >/dev/null 2>&1 && [ -d "$PI_NPM_DIR/node_modules" ] && [ -x "$
 fi
 
 # ============================================================================
-# 13. hunk (review-first terminal diff viewer, installed via bun)
+# 14. hunk (review-first terminal diff viewer, installed via bun)
 # ============================================================================
 if command -v hunk >/dev/null 2>&1 && command -v bun >/dev/null 2>&1; then
     print_status "Updating hunk..."
@@ -236,7 +265,7 @@ if command -v hunk >/dev/null 2>&1 && command -v bun >/dev/null 2>&1; then
 fi
 
 # ============================================================================
-# 13b. little-coder (pi-based coding agent for small local models, via bun)
+# 15. little-coder (pi-based coding agent for small local models, via bun)
 # ============================================================================
 if command -v little-coder >/dev/null 2>&1 && command -v bun >/dev/null 2>&1; then
     print_status "Updating little-coder..."
@@ -244,7 +273,7 @@ if command -v little-coder >/dev/null 2>&1 && command -v bun >/dev/null 2>&1; th
 fi
 
 # ============================================================================
-# 14. lean-ctx (context intelligence layer for AI agents)
+# 16. lean-ctx (context intelligence layer for AI agents)
 # ============================================================================
 if command -v lean-ctx >/dev/null 2>&1; then
     print_status "Updating lean-ctx..."
@@ -252,19 +281,11 @@ if command -v lean-ctx >/dev/null 2>&1; then
 fi
 
 # ============================================================================
-# 14b. NEO (managed AppImage via chezmoi)
+# 17. NEO (managed AppImage via chezmoi)
 # ============================================================================
 if command -v chezmoi >/dev/null 2>&1 && [ -x "$HOME/.local/bin/neo.AppImage" ]; then
     print_status "Updating NEO AppImage..."
     chezmoi apply "$HOME/.local/bin/neo.AppImage" || FAILED=$((FAILED + 1))
-fi
-
-# ============================================================================
-# 15. python-lsp-server (via uv tool)
-# ============================================================================
-if command -v uv >/dev/null 2>&1 && uv tool list 2>/dev/null | grep -q python-lsp-server; then
-    print_status "Updating python-lsp-server..."
-    uv tool upgrade python-lsp-server || FAILED=$((FAILED + 1))
 fi
 
 # ============================================================================
