@@ -1,5 +1,5 @@
 {
-  "lastChangelogVersion": "1.6.1",
+  "lastChangelogVersion": "1.7.0",
   "defaultProvider": "zai",
   "defaultModel": "glm-5.3-flash",
   "defaultThinkingLevel": "medium",
@@ -35,11 +35,11 @@
   "doubleEscapeAction": "tree",
   "enableSkillCommands": true,
   "extensionChangelogVersions": {
-    "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.87.0",
+    "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.90.0",
     "{\"source\":\"npm:@bacnh85/pi-serena\",\"scope\":\"user\"}": "0.10.1",
     "{\"source\":\"npm:pi-sidequest\",\"scope\":\"user\"}": "1.0.2",
     "{\"source\":\"npm:pi-sensitive-guard\",\"scope\":\"user\"}": "0.5.0",
     "{\"source\":\"npm:pi-prompt-template-model\",\"scope\":\"user\"}": "0.12.3",
-    "{\"source\":\"npm:pi-context-view\",\"scope\":\"user\"}": "0.8.3"
+    "{\"source\":\"npm:pi-context-view\",\"scope\":\"user\"}": "0.9.0"
   }
 }
