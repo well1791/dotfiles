@@ -1,0 +1,68 @@
+{{ template "install-header.sh.tmpl" . }}
+# Install kanata (keyboard remapper) + the udev rule that lets the USER service open
+# /dev/uinput. Ordered first: the remaps are needed to use the machine at all.
+# https://github.com/jtroo/kanata - docs/setup-linux.md
+#
+# Config: ~/.config/kanata (external git repo, .chezmoiexternal.toml.tmpl).
+# Unit:   ~/.config/systemd/user/kanata.service (chezmoi-managed). Both land in the
+#         "files" phase, i.e. AFTER this script, so enabling the service is a manual
+#         step once the apply finishes (see the log lines at the bottom).
+#
+# Package: kanata-bin is the upstream prebuilt (static musl) - instant. The source
+# package `kanata` needs a Rust toolchain (cargo makedepend) and takes minutes.
+# Lives in the generic directory (arch/ scripts sort after every generic one) with an
+# Arch-family guard; needs the AUR helper from 00-install-aur-helper. Skips itself on
+# headless machines (.chezmoiignore does not apply to scripts).
+
+{{ if .headless -}}
+log_info "Headless machine - skipping kanata"
+exit 0
+{{ end -}}
+
+if [ "$(get_os_family)" != "arch" ]; then
+    log_info "Not an Arch-family distro - skipping kanata"
+    exit 0
+fi
+
+# Skip if already installed
+if log_version kanata; then
+    exit 0
+fi
+
+log_info "Installing kanata (prebuilt, from the AUR)..."
+install_aur_packages kanata-bin
+if ! check_command kanata; then die "kanata installation failed"; fi
+log_success "kanata installed" "$(get_version kanata)"
+
+# Non-root access to /dev/uinput exactly as kanata's setup-linux.md prescribes: a udev
+# rule plus the uinput group. Idempotent; the privileged steps prompt for sudo once.
+_uinput_rule="/etc/udev/rules.d/99-input.rules"
+_uinput_rule_text='KERNEL=="uinput", MODE="0660", GROUP="uinput", OPTIONS+="static_node=uinput"'
+_me="$(id -un)"
+
+if ! check_command udevadm; then
+    log_warn "udevadm not found - cannot grant non-root access to /dev/uinput"
+elif [ -f "$_uinput_rule" ] && grep -qF "$_uinput_rule_text" "$_uinput_rule"; then
+    log_info "udev rule for /dev/uinput already present"
+else
+    log_info "Granting non-root access to /dev/uinput (udev rule + uinput group)..."
+    getent group uinput >/dev/null || run_privileged groupadd uinput
+    printf '%s\n' "$_uinput_rule_text" | run_privileged tee "$_uinput_rule" >/dev/null
+    run_privileged udevadm control --reload-rules
+    run_privileged udevadm trigger
+fi
+
+if id -nG "$_me" 2>/dev/null | tr ' ' '\n' | grep -qx uinput; then
+    log_info "$_me is already in the uinput group"
+else
+    run_privileged usermod -aG uinput "$_me"
+    log_warn "Added $_me to the uinput group - takes effect at next login"
+fi
+
+if [ -e /dev/uinput ]; then
+    log_info "  /dev/uinput is now: $(ls -l /dev/uinput)"
+fi
+
+log_info "Once the apply has finished (and after a re-login for the group):"
+log_info "  systemctl --user daemon-reload"
+log_info "  systemctl --user enable --now kanata.service"

@@ -1,4 +1,9 @@
-{{/* Distro-specific script exclusions */}}
+{{/* Distro-specific script exclusions. NOTE (verified on chezmoi 2.73.3): entries here only
+     apply to FILE targets. Scripts in .chezmoiscripts/ are skipped by a guard INSIDE the
+     script instead ({{ if .headless -}} ... exit 0 ... {{ end -}}), e.g. 01-install-kanata,
+     02-install-helium-browser, 62a-install-laya, arch/80-install-fuse2. An exact script
+     path here is silently ignored; only a glob has any effect, so the dir-level globs
+     below are kept but do not rely on them for individual scripts. */}}
 {{/* Arch-family: cachyos, arch, manjaro, endeavouros */}}
 {{ if not (eq .distro "cachyos" "arch" "manjaro" "endeavouros") }}
 .chezmoiscripts/arch/**
@@ -24,8 +29,6 @@
 .local/bin/librewolf-profile-launch.sh
 .local/bin/hxe
 .local/share/applications/neo.desktop
-.chezmoiscripts/arch/run_onchange_before_80-install-fuse2.sh.tmpl
-.chezmoiscripts/arch/run_onchange_before_81-install-helium-browser.sh.tmpl
 {{ end }}
 
 {{/* Ephemeral machines get minimal config */}}
@@ -37,11 +40,14 @@
 .doom.d
 .doom.d/**
 .local/share/applications/neo.desktop
-.chezmoiscripts/arch/run_onchange_before_80-install-fuse2.sh.tmpl
-.chezmoiscripts/run_onchange_before_62a-install-laya.sh.tmpl
-.chezmoiscripts/run_onchange_after_62a-enable-laya.sh.tmpl
 .config/systemd/user/laya-serve.service
 {{ end }}
+
+{{/* TEMPORARILY DISABLED (2026-12-04): `bun add -g little-coder` failed during the
+     first bootstrap and has not been diagnosed; everything else goes ahead without it
+     (nothing depends on it; the ~/.pi/agent/bin/little-coder wrapper is still applied
+     but inert). Re-enable by deleting this line. */}}
+.chezmoiscripts/run_onchange_before_92-install-little-coder.sh.tmpl
 
 {{/* Unmanaged runtime state: laya venv, generated laya.env, HF checkpoint cache */}}
 .local/share/laya

@@ -1,9 +1,0 @@
-[Unit]
-Description=Run vicinae-cleanup hourly
-
-[Timer]
-OnCalendar=hourly
-Persistent=true
-
-[Install]
-WantedBy=timers.target

@@ -14,7 +14,8 @@ On first init, chezmoi will prompt for:
 - Machine classification (headless, work, personal)
 - Personal data (name, emails)
 
-The distro is auto-detected from `/etc/os-release`.
+The distro is auto-detected from `/etc/os-release` (unknown `ID`s fall back to the
+first `ID_LIKE` entry, e.g. Omarchy → `arch`).
 
 ### Storage Drive Auto-Mount
 
@@ -128,9 +129,9 @@ During the initial setup, the following tools are automatically installed:
 
 ### 10. **[pi](https://pi.dev)** - Terminal coding agent
 - Minimal terminal coding harness with AI-powered assistance
-- Installed via bun: `~/.bun/bin/pi`
-- Package: `@earendil-works/pi-coding-agent`
-- Update: `bun install -g @earendil-works/pi-coding-agent`
+- Installed as a native system package: `pi-coding-agent` (Omarchy repo; self-contained binary, no Node/bun)
+- Update: extensions via `pi update --extensions` (`update-all` step 12); binary via system package updates (`paru -Syu`)
+- Omarchy look override: `~/.pi/agent/extensions/omarchy/` (chezmoi-managed) loads only Omarchy's `backdrop.ts`/`footer.ts`, symlinked into `/usr/share/omarchy/default/agents/pi` so `omarchy-settings` updates flow through. Omarchy's `web_fetch`/`web_search` are skipped: the `pi-smart-fetch`/`pi-smart-web-search` npm packages own those tool names and pi errors on duplicates. The user-owned folder also claims the slot `omarchy-agent-pi-defaults` links into — it only links when the slot is empty, and a folder of the user's own wins.
 
 ### 11. **Essential CLI Tools** - Modern command-line utilities
 Installed via system package manager (pacman/apt/dnf):
@@ -305,9 +306,15 @@ Installed via system package manager (pacman/apt/dnf):
 
 ### 30. **[Helium](https://helium.computer/)** - Privacy-focused web browser
 - Chromium-based browser by [imput](https://imput.net/): private, fast, and honest
-- Installed via system package (`helium-browser-bin`, CachyOS repo/AUR); install script: `arch/run_onchange_before_81-install-helium-browser.sh.tmpl` (skipped on headless machines)
+- Installed via system package (`helium-browser-bin`, Omarchy/CachyOS repo, AUR elsewhere); install script: `run_onchange_before_02-install-helium-browser.sh.tmpl` — runs second so a fresh machine has a browser early (skipped on headless machines)
 - Binary: `helium-browser` (upstream deb/tarball name it `helium`); config lives in `~/.config/helium` at runtime
-- Update: system package step of `update-all` (`paru -Syu`)
+- Update: system package step of `update-all` (`yay`/`paru -Syu`)
+
+### 31. **[kanata](https://github.com/jtroo/kanata)** - Keyboard remapper
+- The key remaps this setup depends on; installed first for that reason (`run_onchange_before_01-install-kanata.sh.tmpl`)
+- Package `kanata-bin` (AUR, upstream prebuilt static binary); the script also applies kanata's documented udev rule + `uinput` group so the *user* service can open `/dev/uinput`
+- Config: `~/.config/kanata` (external git repo, cloned by chezmoi); unit: `~/.config/systemd/user/kanata.service` — after the apply (and a re-login for the group): `systemctl --user enable --now kanata.service`
+- Update: system package step of `update-all` (`yay`/`paru -Syu`)
 
 ### 31. **[NEO](https://github.com/hughhowey/neo)** - Distraction-free word processor for authors
 - Installed as the upstream Linux AppImage in `~/.local/bin/neo.AppImage` via a chezmoi external; desktop launcher is managed under `~/.local/share/applications/`
@@ -328,7 +335,7 @@ Installed via system package manager (pacman/apt/dnf):
 - Config: `~/.config/billion-context/billion-context.json` (chezmoi-managed; built-in `acp_delegate` subagents disabled in favor of `pi-subagents`)
 - Session state: `~/.local/share/billion-context/`; log: `~/.local/state/billion-context/bili.log`
 - Health check in-session: `/acp` (status) and `/acp-cache` (prefix-cache hit report; healthy = 95-97%)
-- Update: `pi update --all` (or `update-all`)
+- Update: `pi update --extensions` (or `update-all`)
 
 ### 34. **[laya](https://github.com/NandhaKishorM/laya)** - Local decision engine (`laya-serve`) behind pi's `ask_laya` tool
 - Answers typed questions (choice / score / bool) from local checkpoints — the agent's "ask instead of reason" shortcut, used by the `ask_laya` pi tool
@@ -350,7 +357,7 @@ update-all
 ```
 
 This single command updates:
-- ✅ System packages (age, aim-bin, avahi, nss-mdns, podman, podman-compose, distrobox, direnv, helix, ripgrep, yazi, bat, dust, duf, eza, sd, serpl, just, tealdeer, pass, slumber, vortix, openvpn, lazyjira-bin, leaf-markdown-viewer-bin, git-delta, mergiraf, emacs, helium-browser-bin, fuse2)
+- ✅ System packages (fish, age, aim-bin, avahi, nss-mdns, podman, podman-compose, distrobox, direnv, helix, ripgrep, yazi, bat, dust, duf, eza, sd, serpl, just, tealdeer, pass, slumber, vortix, openvpn, lazyjira-bin, leaf-markdown-viewer-bin, git-delta, mergiraf, emacs, helium-browser-bin, fuse2) — installed through the distro's own tooling (`omarchy-pkg-add`/`omarchy-pkg-aur-add` on Omarchy, `paru`/`yay` elsewhere)
 - ✅ hunk (review-first diff viewer, via bun)
 - ✅ little-coder (coding agent for small local models, via bun)
 - ✅ lean-ctx (context intelligence, self-update)
@@ -366,48 +373,61 @@ This single command updates:
 
 The script automatically detects your package manager and updates everything accordingly.
 
-## API Keys Setup
+## Secrets (age encryption)
 
-API keys are encrypted using [age](https://github.com/FiloSottile/age) and stored securely in the dotfiles repository.
+Secrets — the SSH private key, API keys — are encrypted with [age](https://github.com/FiloSottile/age) and committed as `*.age` files.
 
-### On your current machine:
+| Piece | Location | Committed? |
+|---|---|---|
+| Recipient (public key) | `.chezmoi.toml.tmpl` → `[age] recipient` | ✅ yes |
+| Identity (`key.txt`) | `~/.config/chezmoi/key.txt` | ❌ never |
+| Encrypted secrets | `home/**/encrypted_*.age` | ✅ yes |
 
-Your API keys are already configured and encrypted in `~/.config/fish/api-keys.fish` (decrypted automatically by chezmoi).
+**Back up `~/.config/chezmoi/key.txt`** (password manager / offline storage). If it is lost, every secret must be re-entered and re-encrypted (see below).
 
 ### On a new machine:
 
-1. **Copy your age encryption key** (one-time setup):
+1. **Restore your age identity** (one-time setup):
    ```bash
-   # Copy from your current machine
-   scp ~/.config/chezmoi/key.txt new-machine:~/.config/chezmoi/key.txt
-   
-   # Or regenerate (will need to re-encrypt all secrets)
-   chezmoi age decrypt --output ~/.config/chezmoi/key.txt
+   scp old-machine:~/.config/chezmoi/key.txt ~/.config/chezmoi/key.txt
+   chmod 600 ~/.config/chezmoi/key.txt
    ```
 
-2. **Bootstrap dotfiles** (this will decrypt API keys automatically):
+2. **Bootstrap dotfiles** — `chezmoi init` bakes the recipient into the config, the `05-install-age` script installs `age`, then secrets decrypt automatically:
    ```bash
-   chezmoi init --apply well1791
+   chezmoi init --apply
    ```
 
-3. **Verify keys are loaded**:
+3. **Verify**:
    ```bash
-   fish -c 'echo $BRAVE_API_KEY'
+   chezmoi cat ~/.ssh/id_ed25519 | head -1   # -----BEGIN OPENSSH PRIVATE KEY-----
+   fish -c 'echo $BRAVE_API_KEY'             # once api-keys.fish is restored
    ```
 
-### Adding or updating API keys:
+### If the identity is lost (fresh start):
 
-1. Edit the decrypted file:
+1. Generate a new keypair and note the printed public key:
    ```bash
-   chezmoi edit --watch ~/.config/fish/api-keys.fish
+   age-keygen -o ~/.config/chezmoi/key.txt && chmod 600 ~/.config/chezmoi/key.txt
    ```
+2. Replace `recipient` in `.chezmoi.toml.tmpl` `[age]` with the new public key.
+3. Delete every `*.age` file in the source — they are undecryptable now.
+4. Re-add each secret (see below), then commit + push.
 
-3. Commit the encrypted file:
-   ```bash
-   cd ~/.local/share/chezmoi
-   git add home/dot_config/fish/encrypted_api-keys.fish.age
-   git commit -m "chore(api-keys): update api keys"
-   ```
+### Adding or updating a secret:
+
+```bash
+chezmoi add --encrypt ~/.config/fish/api-keys.fish
+cd ~/.local/share/chezmoi && git add -A && git commit -m "chore(secrets): update api-keys"
+```
+
+To edit one that is already managed: `chezmoi edit --watch ~/.config/fish/api-keys.fish`
+
+### SSH keys:
+
+- `~/.ssh/id_ed25519` — managed encrypted (`home/private_dot_ssh/encrypted_private_id_ed25519.age`), restored automatically by `chezmoi apply`.
+- `~/.ssh/id_ed25519.pub` — managed as a template; the comment uses `{{ .email }}` so no PII lands in this public repo.
+- Register the public key with hosts (GitHub, etc.) manually. To rotate: generate a new pair, re-register it, then `chezmoi add --encrypt ~/.ssh/id_ed25519` again.
 
 ### Available API integrations:
 

@@ -51,10 +51,11 @@ This applies to dotfiles, shell configs, editor settings, tool configs — every
 ## Repository Structure
 
 ```
-.chezmoi.toml.tmpl              ← Config template with feature flags + distro detection
 .chezmoiroot                    ← Points chezmoi source to home/
 .chezmoiversion                 ← Minimum chezmoi version
-home/
+home/                           ← The actual chezmoi source dir (via .chezmoiroot)
+├── .chezmoi.toml.tmpl          ← Config template: feature flags + distro detection. MUST live here —
+│                                  `chezmoi init` only looks for it in the source dir, never the repo root
 ├── .chezmoiexternal.toml.tmpl  ← Declarative external deps (GitHub releases, fonts)
 ├── .chezmoiignore.tmpl         ← Distro + feature-flag exclusions
 ├── .chezmoiremove.tmpl         ← Files chezmoi actively removes from target
@@ -76,7 +77,7 @@ Defined in `.chezmoi.toml.tmpl`, auto-detected or prompted on first `chezmoi ini
 
 | Flag | Type | Purpose |
 |---|---|---|
-| `distro` | string | Linux distro ID from `/etc/os-release` (e.g., `cachyos`, `arch`, `ubuntu`) |
+| `distro` | string | Distro family for template branching, from `/etc/os-release`: the `ID` when known (`cachyos`, `arch`, `manjaro`, `endeavouros`, `ubuntu`, `debian`, `linuxmint`, `pop`, `fedora`, `rhel`, `centos`, `rocky`, `almalinux`), otherwise the first `ID_LIKE` entry (e.g. Omarchy → `arch`). Mirrors the `ID_LIKE` fallback in `install-lib.sh`; add an ID to `$knownDistros` in the template to branch on it directly. |
 | `ephemeral` | bool | Cloud/VM/container instance — skip heavy installs |
 | `headless` | bool | No screen/keyboard — skip GUI configs |
 | `work` | bool | Work machine — include work-specific configs |
@@ -87,7 +88,7 @@ Use in `.chezmoiignore.tmpl` to exclude entire config trees per machine type.
 
 ## Code Style
 
-- **Shell scripts:** POSIX `sh` with `set -e`. Use `snake_case` for variables.
+- **Shell scripts:** POSIX `sh` with `set -e`. Use `snake_case` for variables. chezmoi runs every script with stdout **piped** (never a TTY), so `curl | sh` installers must be given their non-interactive flag (e.g. Nix: `install --no-confirm`); `sudo` prompts are unaffected (they use the controlling terminal). Scripts are separate processes — the library's `load_tool_paths` runs on every `source` and puts nix, `~/.cargo/bin`, `~/.bun/bin`, `~/.local/bin`, … on PATH, so a tool installed by an earlier script in the same `apply` is visible to later ones without a shell restart (call it again after installing if the *same* script needs the new tool).
 - **Chezmoi templates:** follow existing Go template patterns in `.tmpl` files.
 - **Config files:** follow the tool's documented format. Check docs before guessing syntax.
 - Guard against missing commands before using them (see `install.sh` for patterns).
@@ -104,6 +105,10 @@ Create the script in `home/.chezmoiscripts/`:
 - `00-09` System prerequisites — `10-29` Language/runtime managers — `30-49` Language toolchains
 - `50-59` Container tools — `60-69` Runtime tools — `70-79` CLI tools/utilities
 - `80-89` Desktop/system integration — `90-99` Tools with dependencies on earlier installs
+
+**Ordering rule:** chezmoi runs scripts in alphabetical order of their target path within each phase (`run_onchange_before_*` → files → `run_*_after_*`), and `.chezmoiscripts/arch/` sorts **after** every generic script. So anything that must run early — or that generic scripts depend on — lives in the generic directory with a runtime distro guard (`[ "$(get_os_family)" = arch ]`), like `00-install-aur-helper`, `01-install-kanata`, `02-install-helium-browser`. Pick the number by when it should run, not by category.
+
+**Conditional scripts:** `.chezmoiignore.tmpl` does **not** apply to scripts (an exact script path there is silently ignored; verified on v2.73.3). Skip a script by machine type with a guard inside the script itself: `{{ if .headless -}} log_info "…"; exit 0; {{ end -}}` — see `01-install-kanata`, `02-install-helium-browser`, `62a-install-laya`, `arch/80-install-fuse2`.
 
 **Use `run_onchange_` for installs** (re-runs when script content changes).
 **Use `run_once_` only for one-shot configure** scripts that must never re-run.
@@ -123,9 +128,11 @@ if ! check_command <cmd>; then die "<tool> installation failed"; fi
 log_success "<tool> installed" "$(get_version <cmd>)"
 ```
 
-**Available helpers** (`install-lib.sh`): `check_command`, `require_command`, `check_any_command`, `install_packages` (auto-detects paru/pacman/apt/dnf), `log_success`, `log_info`, `log_warn`, `log_error`, `die`, `log_version`, `is_dry_run`, `get_version`.
+For `curl | sh` installers use `download_and_run "<url>" "Installing <tool>..." <non-interactive-args...>` (extra args are forwarded as `sh -s -- <args>`) instead of `install_packages`.
 
-**Package manager preference (Arch):** Always use `paru` over `pacman`. Paru handles both official repos and AUR seamlessly. Use `pacman` only when `paru` is unavailable (e.g., bootstrap scripts before paru is installed) or when root-only operations explicitly require it.
+**Available helpers** (`install-lib.sh`): `check_command`, `require_command`, `check_any_command`, `install_packages` (repo packages — delegates to Omarchy's `omarchy-pkg-add` when present, else paru/yay/pacman/apt/dnf/apk), `install_aur_packages` (AUR packages — `omarchy-pkg-aur-add`, else paru/yay, dies without a helper), `download_and_run` (curl/wget → `sh -s --`, forwards installer args), `load_tool_paths` (auto-run on source; puts nix, cargo, bun, uv tools on this script's PATH), `log_success`, `log_info`, `log_warn`, `log_error`, `die`, `log_version`, `is_dry_run`, `get_version`.
+
+**Package manager preference (Arch): use the distro's defaults.** On Omarchy, `install_packages` and `install_aur_packages` delegate to `omarchy-pkg-add` / `omarchy-pkg-aur-add` (pacman + `yay`, skipping what is present and verifying the result; `omarchy-pkg-install`/`pkg-aur-install` are interactive fzf TUIs and not for scripts). On CachyOS that means `paru`, on plain Arch whatever helper `00-install-aur-helper` had to bootstrap. The library fallback order is `paru` → `yay` → `pacman` for repo packages, and AUR packages always go through `install_aur_packages` (`pacman` cannot install them). Never add a script that insists on a specific helper.
 
 ### 2. Configuration
 
@@ -187,10 +194,13 @@ $ variable: <command that produces selectable options> | fzf
 
 | Tool | Depends On | Reason |
 |---|---|---|
+| AUR helper (yay on Omarchy, paru on CachyOS) | base-devel, git (Arch) | Required by every AUR package (`aim-bin`, `lazyjira-bin`, `kdotool`, `tuios-bin`, `lean-ctx-bin`, `leaf-markdown-viewer-bin`). **Use the distro's default — never force one.** Omarchy ships `yay` in its own repo and the scripted installers `omarchy-pkg-add` (repos) / `omarchy-pkg-aur-add` (AUR), which `install_packages`/`install_aur_packages` delegate to when present; CachyOS preinstalls `paru`. `run_onchange_before_00-install-aur-helper.sh.tmpl` only guarantees *some* helper exists and bootstraps `paru` from the AUR solely on plain Arch (prebuilt `paru-bin` first, source build as fallback — the prebuilt one is linked against the maintainer's libssl and is rejected when the system's openssl is a major behind). Must be the first Arch script — `arch/` scripts sort after all generic ones, too late for `74-install-aim`/`78-install-lazyjira`. |
+| fish | — | Primary shell, installed as a system package by `run_onchange_before_70-install-cli-tools.sh.tmpl` (not home-manager). Switching the login shell (`chsh -s /usr/bin/fish`) is manual. Nix's fish PATH integration is owned by `config.fish` because the Determinate installer only writes it when fish exists at install time. |
+| nix | — | Installed by the Determinate Systems installer in `run_onchange_before_10-install-nix.sh.tmpl`, non-interactively (`install --no-confirm` — chezmoi pipes script stdout, so the installer's default TTY confirmation fails). Later scripts see it automatically through the library's PATH loader (`load_tool_paths`). |
 | navi | fzf (system) | Uses fzf as pipe filter backend. Cannot use television (TUI, not a unix filter). |
 | devenv | nix, home-manager | Declared in `home.nix` home.packages; tracks nixpkgs, updated via `update-all`'s `home-manager switch` step |
 | direnv | — | Auto-loads .envrc; integrates with devenv for automatic shell activation |
-| pi | bun | Installed via bun global packages |
+| pi | — | Terminal coding agent; native system package `pi-coding-agent` (Omarchy repo, self-contained binary — no Node/bun), installed by `run_onchange_after_60-install-pi.sh`; extensions updated via `update-all` step 12 (`pi update --extensions`), binary via system packages. Retired the old bun-global install + `~/.pi/agent/bin/pi` nix-node wrapper (bun's global tree vanished → `MODULE_NOT_FOUND`). `dot_pi/agent/extensions/omarchy/` holds the Omarchy-bundle slot with backdrop+footer only (symlinked to `/usr/share/omarchy/default/agents/pi`) — Omarchy's web tools are skipped because the `pi-smart-*` npm packages own those tool names and pi hard-errors on duplicates. |
 | distrobox | podman | Container manager that uses podman as backend |
 | podman-compose | podman | docker-compose-compatible multi-container orchestrator for podman |
 | television | — | Standalone. Replaces fzf for shell integration (Ctrl-T, Ctrl-R) only. |
@@ -200,7 +210,7 @@ $ variable: <command that produces selectable options> | fzf
 | sqlit | uv | Installed via uv tool with mssql-python driver |
 | lazyjira | — | Standalone Go binary; uses Jira REST API directly |
 | hunk | bun | Review-first terminal diff viewer, installed via bun global (npm: hunkdiff) |
-| little-coder | bun, node (nix/home-manager) | pi-based coding agent tuned for small local models; installed via bun global (npm: little-coder); wrapper at `~/.pi/agent/bin/little-coder` execs the launcher under `~/.nix-profile/bin/node` so direnv/devenv-forced old Node can't trip the Node ≥ 22.19 preflight |
+| little-coder | bun, node (nix/home-manager) | pi-based coding agent tuned for small local models; installed via bun global (npm: little-coder); wrapper at `~/.pi/agent/bin/little-coder` execs the launcher under `~/.nix-profile/bin/node` so direnv/devenv-forced old Node can't trip the Node ≥ 22.19 preflight. **Currently skipped** by an explicit `exit 0` at the top of its script (its `bun add -g` stopped the first bootstrap, not yet diagnosed). |
 | delta | — | Syntax-highlighting pager for git; installed via system package `git-delta`, configured as the default `core.pager` in `dot_gitconfig.tmpl` |
 | mergiraf | — | Syntax-aware git merge driver; installed via system package, configured in `dot_gitconfig.tmpl` + `dot_gitattributes` |
 | lean-ctx | — | Context intelligence layer for AI agents; self-updates via `lean-ctx update` |
@@ -212,10 +222,12 @@ $ variable: <command that produces selectable options> | fzf
 | postgresql | nix, home-manager | User-level instance for Absurd; declared in home.nix, systemd user service on port 5433 |
 | absurdctl | uv, postgresql | Durable workflow CLI; installed via `uv tool install`, connects to user-level postgres on port 5433 |
 | emacs | (standalone) | Primary editor; meow modal layer; packages managed by elpaca (`M-x elpaca-update-all` inside Emacs), NOT via `update-all`. Binary updated by system package step. |
-| helium-browser | — | GUI web browser (Chromium-based, by imput); system package `helium-browser-bin` via CachyOS repo/AUR, updated by `update-all` step 1. Skipped on headless machines. |
+| helium-browser | — | GUI web browser (Chromium-based, by imput); system package `helium-browser-bin` via the Omarchy/CachyOS repo or AUR, installed by `run_onchange_before_02-install-helium-browser.sh.tmpl` (generic dir + Arch guard so it runs early; `arch/` scripts sort last), updated by `update-all` step 1. Skipped on headless machines. |
+| kanata | udev, uinput group | Keyboard remapper; AUR package `kanata-bin` (upstream prebuilt) via `run_onchange_before_01-install-kanata.sh.tmpl` (generic dir + Arch guard, runs right after the AUR helper). The script also writes kanata's documented udev rule (`/etc/udev/rules.d/99-input.rules`, `MODE=0660 GROUP=uinput`, `static_node=uinput`) and adds the user to `uinput` — a re-login is needed before `systemctl --user enable --now kanata.service` works. Config is an external git repo; the user unit is chezmoi-managed. Skipped on headless machines. |
 | neo | chezmoi, fuse2 (Arch) | GUI word processor; upstream Linux AppImage managed from GitHub releases with a desktop launcher, refreshed via `update-all`; Arch-family FUSE 2 dependency is installed by `arch/run_onchange_before_80-install-fuse2.sh.tmpl`; skipped on headless and ephemeral machines. |
-| billion-context | pi (bun) | Context-compression proxy for pi; installed as a pi package (`pi install npm:billion-context`), self-spawning loopback proxy; config chezmoi-managed at `dot_config/billion-context/` with built-in subagents disabled (`pi.subagents: false`, keeps `pi-subagents` as the only delegate surface); updated via `update-all`'s `pi update --all` step. |
+| billion-context | pi | Context-compression proxy for pi; installed as a pi package (`pi install npm:billion-context`), self-spawning loopback proxy; config chezmoi-managed at `dot_config/billion-context/` with built-in subagents disabled (`pi.subagents: false`, keeps `pi-subagents` as the only delegate surface); updated via `update-all`'s `pi update --extensions` step. |
 | laya-serve | uv, python 3.13, HF checkpoints (~1.6 GiB) | Local decision engine for pi ask_laya; systemd user unit on 127.0.0.1:8082; updated via `LAYA_VERSION` pin bump in `run_onchange_before_62a-install-laya` + `chezmoi apply` (not covered by update-all); ops doc `docs/laya-serve.md`. Skipped on ephemeral machines. |
+| age | — | X25519 encryption for chezmoi secrets (`.age` files); installed by `run_onchange_before_05-install-age.sh.tmpl`; identity at `~/.config/chezmoi/key.txt` (never committed), recipient baked into `.chezmoi.toml.tmpl`. Required because chezmoi's built-in age only supports passphrase mode. |
 
 Do NOT replace fzf with television for tools that pipe through fzf. Television is a full-screen TUI requiring `--source-command`, not stdin piping.
 
@@ -271,7 +283,7 @@ Secrets MUST use chezmoi's age encryption:
 chezmoi add --encrypt ~/.config/fish/api-keys.fish
 ```
 
-This produces an `.age` file (e.g., `encrypted_api-keys.fish.age`) that is safe to commit. The encryption key and recipient are configured in `~/.config/chezmoi/chezmoi.toml`.
+This produces an `.age` file (e.g., `encrypted_api-keys.fish.age`) that is safe to commit. The age recipient is baked into `.chezmoi.toml.tmpl` and the matching identity lives at `~/.config/chezmoi/key.txt` — never commit it, and keep a backup outside the repo (losing it forces re-encrypting every secret). Chezmoi's built-in age only supports passphrase mode, so `chezmoi add --encrypt` needs the external `age` binary (installed by `run_onchange_before_05-install-age.sh.tmpl`). The SSH private key is managed the same way (`encrypted_private_id_ed25519.age` under `private_dot_ssh`); its `.pub` file is a `.tmpl` using `{{ .email }}` as the comment so no PII is committed.
 
 
 ## lean-ctx Integration

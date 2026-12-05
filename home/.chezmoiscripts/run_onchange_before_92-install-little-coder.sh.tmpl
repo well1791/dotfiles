@@ -2,6 +2,13 @@
 # Install little-coder (pi-based coding agent tuned for small local models)
 # https://github.com/itayinbarr/little-coder
 
+# TEMPORARILY DISABLED (2026-12-04): `bun add -g little-coder` is where the first
+# bootstrap stopped (cause not diagnosed; `bun add -g little-coder --dry-run` resolves
+# fine). Nothing depends on it; the ~/.pi/agent/bin/little-coder wrapper (chezmoi file)
+# stays applied but inert. Re-enable by deleting the next two lines.
+log_info "little-coder install temporarily disabled (see comment above)"
+exit 0
+
 if log_version little-coder; then exit 0; fi
 
 require_command bun "bun is required to install little-coder"

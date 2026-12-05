@@ -1,6 +1,0 @@
-[Unit]
-Description=Clean up short clipboard entries from Vicinae
-
-[Service]
-Type=oneshot
-ExecStart=%h/.local/bin/vicinae-cleanup

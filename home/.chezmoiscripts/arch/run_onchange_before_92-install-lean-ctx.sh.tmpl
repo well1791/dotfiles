@@ -7,17 +7,8 @@ if log_version lean-ctx; then
     exit 0
 fi
 
-log_info "Installing lean-ctx..."
-
-# Prefer AUR package on Arch, fall back to curl installer
-if check_command paru; then
-    paru -S --noconfirm lean-ctx-bin
-elif check_command yay; then
-    yay -S --noconfirm lean-ctx-bin
-else
-    # Universal installer — installs to ~/.local/bin
-    curl -fsSL https://leanctx.com/install.sh | sh
-fi
+log_info "Installing lean-ctx from the AUR..."
+install_aur_packages lean-ctx-bin
 
 if ! check_command lean-ctx; then
     die "lean-ctx installation failed"

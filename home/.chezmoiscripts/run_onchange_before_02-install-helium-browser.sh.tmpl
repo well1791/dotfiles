@@ -1,0 +1,38 @@
+{{ template "install-header.sh.tmpl" . }}
+# Install Helium browser (privacy-focused Chromium browser by imput)
+# https://helium.computer/
+# https://github.com/imputnet/helium-linux
+#
+# Ordered second (after 00-install-aur-helper and 01-install-kanata): a fresh machine
+# without a browser is painful, and arch/ scripts only run after every generic one.
+# Lives in the generic directory with an Arch-family guard for that reason.
+# Skips itself on headless machines (.chezmoiignore does not apply to scripts).
+
+{{ if .headless -}}
+log_info "Headless machine - skipping Helium browser"
+exit 0
+{{ end -}}
+
+# Arch family only (helium-browser-bin: Omarchy/CachyOS repo, AUR elsewhere)
+if [ "$(get_os_family)" != "arch" ]; then
+    log_info "Not an Arch-family distro - skipping Helium browser"
+    exit 0
+fi
+
+# Skip if already installed
+# NOTE: the Arch package names the binary `helium-browser` (upstream deb/tarball ship `helium`)
+if log_version helium-browser; then
+    exit 0
+fi
+
+# Install via the system's package tooling (Omarchy/CachyOS repo, AUR elsewhere)
+log_info "Installing Helium browser..."
+install_packages helium-browser-bin
+
+# Verify
+if ! check_command helium-browser; then
+    die "Helium browser installation failed"
+fi
+
+log_success "Helium browser installed" "$(get_version helium-browser)"
+log_info "  Launch: helium-browser (or from the application launcher)"

@@ -19,6 +19,8 @@ if check_command npm; then
   log_info "Installing JS/bash language servers..."
   npm install -g typescript-language-server bash-language-server || log_warn "npm LSP install partial"
 fi
+# nix (installed earlier in this same apply) is visible here thanks to the library's
+# automatic PATH loader; without it nil would be skipped now and (run_onchange_) never retried.
 if check_command nix; then
   log_info "Installing Nix LSP (nil)..."
   nix profile install nixpkgs#nil 2>/dev/null || log_warn "nil install skipped"

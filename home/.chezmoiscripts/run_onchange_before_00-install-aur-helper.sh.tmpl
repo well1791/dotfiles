@@ -1,0 +1,81 @@
+{{ template "install-header.sh.tmpl" . }}
+# Ensure an AUR helper exists — the distro's default one, never a forced replacement.
+#
+# Everything that touches the AUR depends on it (install_aur_packages; the AUR-only
+# packages aim-bin, lazyjira-bin, kdotool, tuios-bin, lean-ctx-bin,
+# leaf-markdown-viewer-bin). Which helper is "the" helper is the distro's call:
+# CachyOS preinstalls paru; Omarchy ships yay in its own repo and wraps it in
+# omarchy-pkg-aur-add; plain Arch provides neither. So: use what is installed, else
+# install what the distro's own repos provide, and only on a bare Arch bootstrap
+# paru from the AUR once (the documented preference where there is no default).
+# Lives in the generic directory on purpose: arch/ scripts sort after every generic
+# script, which is too late for 74-install-aim / 78-install-lazyjira.
+
+# Arch family only
+if [ "$(get_os_family)" != "arch" ]; then
+    log_info "Not an Arch-family distro - skipping AUR helper"
+    exit 0
+fi
+
+# 1) Already have one
+for _helper in paru yay; do
+    if check_command "$_helper"; then
+        log_success "$_helper already installed" "$(get_version "$_helper")"
+        exit 0
+    fi
+done
+
+# 2) One is provided by this distro's own repositories (Omarchy: yay; some Arch
+#    derivatives: paru). install_packages goes through the distro's installer.
+for _helper in paru yay; do
+    if pacman -Si "$_helper" >/dev/null 2>&1; then
+        log_info "Installing $_helper (provided by this distro's repositories)..."
+        install_packages "$_helper" || log_warn "$_helper could not be installed from the repos"
+        if check_command "$_helper"; then
+            log_success "$_helper installed" "$(get_version "$_helper")"
+            exit 0
+        fi
+    fi
+done
+
+# 3) Plain Arch: nothing provides an AUR helper -- bootstrap paru from the AUR once.
+#    paru-bin (prebuilt, instant) is tried first; it is built by its maintainer against
+#    whatever libssl they run, so when this system's openssl is a major behind (seen
+#    2026-12: paru-bin needs libssl.so=4, the system had 3.6.5) pacman rejects it and
+#    paru is built from source instead. makepkg -sri pulls cargo as a temporary
+#    makedepend and removes it again.
+log_info "No AUR helper provided by this distro - bootstrapping paru from the AUR..."
+install_packages base-devel git
+
+if is_dry_run; then
+    log_info "[DRY RUN] Would install paru-bin via makepkg, else build paru from source"
+    exit 0
+fi
+
+# Build + install an AUR package with makepkg in a scratch dir (cleaned afterwards).
+# Usage: aur_makepkg <aur-repo-name>
+# Returns: makepkg's exit status (does not abort under set -e)
+aur_makepkg() {
+    _aur_pkg="$1"
+    _aur_dir="$(mktemp -d)" || return 1
+    if ! git clone --quiet "https://aur.archlinux.org/${_aur_pkg}.git" "$_aur_dir/$_aur_pkg"; then
+        rm -rf "$_aur_dir"
+        log_error "could not clone $_aur_pkg from the AUR"
+        return 1
+    fi
+    # makepkg refuses to run as root; sudo prompts normally for the -s/-i steps.
+    _aur_rc=0
+    (cd "$_aur_dir/$_aur_pkg" && makepkg -sri --noconfirm) || _aur_rc=$?
+    rm -rf "$_aur_dir"
+    return "$_aur_rc"
+}
+
+aur_makepkg paru-bin \
+    || log_warn "paru-bin is not installable on this system (see pacman error above) - building paru from source instead"
+if ! check_command paru; then
+    log_info "Building paru from source (cargo is pulled as a temporary makedepend)..."
+    aur_makepkg paru || true
+fi
+
+if ! check_command paru; then die "paru installation failed (see pacman output above)"; fi
+log_success "paru installed" "$(get_version paru)"

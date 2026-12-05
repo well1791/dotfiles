@@ -1,0 +1,28 @@
+{{ template "install-header.sh.tmpl" . }}
+# Install pi coding agent (native system package)
+# https://pi.dev
+#
+# pi ships as a self-contained binary (glibc-only, no Node) in the Omarchy
+# repo. It replaces the old bun-global install (~/.bun/bin/pi) and the
+# ~/.pi/agent/bin/pi nix-node wrapper that exec'd it — both retired
+# (the wrapper is removed via .chezmoiremove).
+
+# Arch family only (pi-coding-agent is an Omarchy-repo package)
+if [ "$(get_os_family)" != "arch" ]; then
+    log_info "Not an Arch-family distro - skipping pi installation"
+    exit 0
+fi
+
+# Skip if already installed. Check the package, not the `pi` command: a
+# stale wrapper or bun shim on PATH must not mask a missing system package.
+if pacman -Q pi-coding-agent >/dev/null 2>&1; then
+    exit 0
+fi
+
+log_info "Installing pi coding agent (system package)..."
+install_packages pi-coding-agent
+
+if ! check_command pi; then
+    die "pi installation failed"
+fi
+log_success "pi installed" "$(get_version pi)"

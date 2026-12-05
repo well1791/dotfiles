@@ -34,6 +34,9 @@ _install_lib_init() {
     # Detect OS silently - don't fail if detection fails
     # (some scripts may not need OS info)
     detect_os 2>/dev/null || true
+    # Make tools installed earlier in the same apply visible to this script
+    # (cargo, bun, nix, uv tools, ...). Never fatal.
+    load_tool_paths || true
 }
 
 # ==============================================================================
@@ -213,6 +216,8 @@ detect_os() {
             _OS_FAMILY="arch"
             if check_command paru; then
                 _PKG_MANAGER="paru"
+            elif check_command yay; then
+                _PKG_MANAGER="yay"
             else
                 _PKG_MANAGER="pacman"
             fi
@@ -236,6 +241,8 @@ detect_os() {
                     _OS_FAMILY="arch"
                     if check_command paru; then
                         _PKG_MANAGER="paru"
+                    elif check_command yay; then
+                        _PKG_MANAGER="yay"
                     else
                         _PKG_MANAGER="pacman"
                     fi
@@ -288,14 +295,38 @@ detect_pkg_manager() {
     printf '%s' "$_PKG_MANAGER"
 }
 
-# Install packages using the detected system package manager
-# Respects DRY_RUN mode
+# Install packages the way this system does it.
+# Omarchy ships scripted installers that follow its defaults -- omarchy-pkg-add for
+# repo packages (sudo pacman), omarchy-pkg-aur-add for AUR ones (yay) -- and those
+# are preferred whenever they exist. Elsewhere: paru, yay, pacman, apt, dnf, apk.
+# Respects DRY_RUN mode.
 # Usage: install_packages "pkg1" "pkg2" [...]
-# Returns: 0 if successful, 1 if failed
+# Returns: 0 if successful, non-zero otherwise
 install_packages() {
     if [ $# -eq 0 ]; then
         log_error "install_packages: no packages specified"
         return 1
+    fi
+
+    if is_dry_run; then
+        log_info "[DRY RUN] Would install packages: $*"
+        return 0
+    fi
+
+    # Omarchy: delegate to its installers (they skip what is present and verify the
+    # result). Route by whether every package is in the configured repos; with an
+    # empty or stale sync db everything routes to yay, which handles both kinds.
+    if check_command omarchy-pkg-add && check_command omarchy-pkg-aur-add; then
+        _in_repos=1
+        for _pkg in "$@"; do
+            pacman -Si "$_pkg" >/dev/null 2>&1 || _in_repos=0
+        done
+        if [ "$_in_repos" = 1 ]; then
+            omarchy-pkg-add "$@"
+        else
+            omarchy-pkg-aur-add "$@"
+        fi
+        return $?
     fi
 
     _pm=$(detect_pkg_manager)
@@ -313,6 +344,9 @@ install_packages() {
     case "$_pm" in
         paru)
             paru -S --noconfirm --needed "$@"
+            ;;
+        yay)
+            yay -S --noconfirm --needed "$@"
             ;;
         pacman)
             run_privileged pacman -S --noconfirm --needed "$@"
@@ -333,6 +367,34 @@ install_packages() {
     esac
 }
 
+# Install AUR packages with whatever this system uses for the AUR: Omarchy's
+# omarchy-pkg-aur-add when present, else paru, else yay. Dies with a clear message
+# if there is no AUR helper at all (00-install-aur-helper provides one on Arch).
+# Respects DRY_RUN mode.
+# Usage: install_aur_packages "pkg1" ["pkg2" ...]
+# Returns: 0 if successful, non-zero otherwise
+install_aur_packages() {
+    if [ $# -eq 0 ]; then
+        log_error "install_aur_packages: no packages specified"
+        return 1
+    fi
+
+    if is_dry_run; then
+        log_info "[DRY RUN] Would install AUR packages: $*"
+        return 0
+    fi
+
+    if check_command omarchy-pkg-aur-add; then
+        omarchy-pkg-aur-add "$@"
+    elif check_command paru; then
+        paru -S --noconfirm --needed -- "$@"
+    elif check_command yay; then
+        yay -S --noconfirm --needed -- "$@"
+    else
+        die "No AUR helper found (paru or yay required on Arch; run 00-install-aur-helper first)"
+    fi
+}
+
 # Update the package manager cache/database
 # Respects DRY_RUN mode
 # Usage: update_package_cache
@@ -348,6 +410,9 @@ update_package_cache() {
     case "$_pm" in
         paru)
             paru -Sy
+            ;;
+        yay)
+            yay -Sy
             ;;
         pacman)
             run_privileged pacman -Sy
@@ -422,26 +487,112 @@ fetch_url() {
 
 # Download and execute an installation script
 # Respects DRY_RUN mode
-# Usage: download_and_run "url" ["message"]
+# Usage: download_and_run "url" ["message" ["installer-arg" ...]]
+#   Extra args are forwarded to the installer (`sh -s -- <args>`). chezmoi runs
+#   scripts with stdout piped (not a TTY), so installers that default to an
+#   interactive confirmation must be given their non-interactive flag here
+#   (e.g. the Determinate Nix installer needs `install --no-confirm`).
 # Returns: Exit code of executed script (or 0 in dry-run)
 download_and_run() {
     _url="$1"
     _msg="${2:-"Downloading and running installer..."}"
+    shift
+    if [ $# -gt 0 ]; then
+        shift
+    fi
 
     log_info "$_msg"
 
     if is_dry_run; then
-        log_info "[DRY RUN] Would download and execute: $_url"
+        log_info "[DRY RUN] Would download and execute: $_url $*"
         return 0
     fi
 
     if check_command curl; then
-        curl -fsSL "$_url" | sh
+        curl -fsSL "$_url" | sh -s -- "$@"
     elif check_command wget; then
-        wget -qO- "$_url" | sh
+        wget -qO- "$_url" | sh -s -- "$@"
     else
         die "Neither curl nor wget is available"
     fi
+}
+
+# ==============================================================================
+# MODULE: Tool Paths (visibility within one `chezmoi apply`)
+# ==============================================================================
+
+# Every script of a `chezmoi apply` is a separate child of one parent whose PATH
+# is fixed for the whole run, so anything an earlier script installed into a
+# user-local dir (cargo from 45-install-rust, bun from 60-install-bun, nix from
+# 10-install-nix, uv tools in ~/.local/bin, ...) is invisible to later scripts
+# until the user restarts their shell. `load_tool_paths` (called automatically
+# by _install_lib_init) fixes that for every script; call it again right after
+# installing something if the same script needs it (10-install-nix does).
+
+# Make `nix` usable in the *current* script if it is installed but not on PATH.
+# Sources the official profile script (NIX_PROFILES, NIX_SSL_CERT_FILE, PATH incl.
+# ~/.nix-profile/bin for home-manager packages) and prepends the default profile's
+# bin dir as a fallback. No-op if nix is on PATH.
+# Returns: 0 (best-effort; gate with check_command/require_command nix)
+load_nix_profile() {
+    if check_command nix; then
+        return 0
+    fi
+
+    for _nix_profile in \
+        "/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh" \
+        "/etc/profile.d/nix-daemon.sh" \
+        "$HOME/.nix-profile/etc/profile.d/nix.sh"
+    do
+        if [ -f "$_nix_profile" ]; then
+            # shellcheck disable=SC1090
+            . "$_nix_profile"
+            break
+        fi
+    done
+
+    if [ -d /nix/var/nix/profiles/default/bin ]; then
+        PATH="/nix/var/nix/profiles/default/bin:$PATH"
+        export PATH
+    fi
+    if [ -z "${NIX_SSL_CERT_FILE:-}" ] && [ -f /nix/var/nix/profiles/default/etc/ssl/certs/ca-bundle.crt ]; then
+        NIX_SSL_CERT_FILE=/nix/var/nix/profiles/default/etc/ssl/certs/ca-bundle.crt
+        export NIX_SSL_CERT_FILE
+    fi
+
+    return 0
+}
+
+# Put every user-local tool location used by these install scripts on PATH:
+# nix (via load_nix_profile), ~/.cargo/bin (rustup's own env script), ~/.bun/bin,
+# ~/.local/bin (uv itself, `uv tool` shims, hx symlink, lean-ctx fallback),
+# ~/.atuin/bin, ~/go/bin. Idempotent; missing dirs are skipped.
+# Returns: 0 (always)
+load_tool_paths() {
+    load_nix_profile
+
+    if [ -f "$HOME/.cargo/env" ]; then
+        # shellcheck disable=SC1090
+        . "$HOME/.cargo/env" || true
+    fi
+
+    for _tool_dir in \
+        "$HOME/.cargo/bin" \
+        "$HOME/.bun/bin" \
+        "$HOME/.local/bin" \
+        "$HOME/.atuin/bin" \
+        "$HOME/go/bin"
+    do
+        if [ -d "$_tool_dir" ]; then
+            case ":$PATH:" in
+                *":$_tool_dir:"*) ;;
+                *) PATH="$_tool_dir:$PATH" ;;
+            esac
+        fi
+    done
+    export PATH
+
+    return 0
 }
 
 # ==============================================================================
