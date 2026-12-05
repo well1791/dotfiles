@@ -1,6 +1,13 @@
 {{ template "install-header.sh.tmpl" . }}
 # Install the FUSE 2 runtime required by AppImages
 # https://github.com/AppImage/AppImageKit
+# AppImages are GUI-only: skipped on headless machines (this used to be a dead
+# .chezmoiignore entry -- that file does not apply to scripts).
+
+{{ if .headless -}}
+log_info "Headless machine - skipping FUSE 2 runtime"
+exit 0
+{{ end -}}
 
 if ! check_command pacman; then
     die "pacman is required to verify the FUSE 2 runtime"

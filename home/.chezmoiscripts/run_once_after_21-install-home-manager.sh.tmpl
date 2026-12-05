@@ -7,6 +7,8 @@ if command -v home-manager >/dev/null 2>&1; then
     exit 0
 fi
 
+# nix comes from 10-install-nix earlier in this apply; the library's automatic
+# PATH loader (load_tool_paths) has already made it visible to this script.
 require_command nix "Nix is required to install home-manager"
 
 log_info "Bootstrapping home-manager..."

@@ -1,0 +1,38 @@
+{{ template "install-header.sh.tmpl" . }}
+# Remove the Vicinae launcher (dropped 2026-12-05)
+# The prebuilt AUR package `vicinae-bin` was broken on stock Arch anyway:
+# vicinae-server links libcrypto.so.4 (OpenSSL 4), which Arch does not ship,
+# and the dependency is undeclared — pacman installs it and the service
+# crash-loops with exit 127. Config files and the cleanup units are removed
+# via .chezmoiremove; this script only handles the packages and runtime data.
+# No-op wherever vicinae is not installed.
+
+systemctl --user disable --now vicinae.service 2>/dev/null || true
+systemctl --user disable --now vicinae-cleanup.timer 2>/dev/null || true
+
+if command -v pacman >/dev/null 2>&1; then
+    _pkgs=""
+    for _p in vicinae-bin vicinae vicinae-bin-debug; do
+        # NB: `pacman -Q vicinae` resolves through provides and reports the
+        # installed vicinae-bin (exit 0), but `pacman -R` needs exact names and
+        # aborts the whole transaction on a provides-only match — so compare
+        # the resolved name instead of trusting the exit code.
+        [ "$(pacman -Qq "$_p" 2>/dev/null || true)" = "$_p" ] && _pkgs="$_pkgs $_p"
+    done
+    if [ -n "$_pkgs" ]; then
+        log_info "Removing vicinae packages ($_pkgs)..."
+        sudo pacman -Rns --noconfirm $_pkgs || die "failed to remove vicinae"
+        log_success "vicinae packages removed"
+    else
+        log_info "vicinae not installed; nothing to remove"
+    fi
+else
+    log_info "no pacman; nothing to remove"
+fi
+
+# Leftover runtime data (chezmoi-owned files are removed via .chezmoiremove)
+rm -rf "${HOME}/.cache/vicinae" "${HOME}/.local/share/vicinae" 2>/dev/null || true
+
+systemctl --user daemon-reload 2>/dev/null || true
+
+log_success "vicinae removal complete"

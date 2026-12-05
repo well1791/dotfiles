@@ -43,9 +43,12 @@ if ! psql -h localhost -p 5433 -d postgres -c "SELECT 1 FROM pg_database WHERE d
 fi
 
 # Initialize Absurd schema (skip if already initialized)
+# NB: `absurdctl schema-version` exits 0 and prints "unknown" when the schema is
+# missing, so the exit code alone can't decide — inspect the output instead.
 export ABSURD_DATABASE_URL="postgresql://localhost:5433/absurd"
-if absurdctl schema-version >/dev/null 2>&1; then
-    log_info "Absurd schema already initialized ($(absurdctl schema-version))"
+_schema_version="$(absurdctl schema-version 2>/dev/null || true)"
+if [ -n "$_schema_version" ] && [ "$_schema_version" != "unknown" ]; then
+    log_info "Absurd schema already initialized ($_schema_version)"
 else
     log_info "Initializing Absurd schema..."
     absurdctl init

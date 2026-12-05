@@ -20,7 +20,22 @@ if test -d ~/.cargo/bin
     set --export PATH ~/.cargo/bin $PATH
 end
 
-# |-- PI (must come after BUN to take precedence)
+# |-- NIX (Determinate Systems installer) — mirrors /etc/profile.d/nix-daemon.sh,
+# which fish does not read. The installer writes its own fish snippet only when fish
+# already exists at install time; on a fresh bootstrap nix (10-install-nix) lands
+# before fish (70-install-cli-tools), so chezmoi owns this. ~/.nix-profile/bin is
+# where home-manager puts nodejs, go, gopls, postgresql, devenv ...
+if test -e /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
+    set --export NIX_PROFILES "/nix/var/nix/profiles/default $HOME/.nix-profile"
+    if test -f /nix/var/nix/profiles/default/etc/ssl/certs/ca-bundle.crt
+        set --export NIX_SSL_CERT_FILE /nix/var/nix/profiles/default/etc/ssl/certs/ca-bundle.crt
+    else if not set -q NIX_SSL_CERT_FILE
+        set --export NIX_SSL_CERT_FILE /etc/ssl/certs/ca-certificates.crt
+    end
+    set --export PATH $HOME/.nix-profile/bin /nix/var/nix/profiles/default/bin $PATH
+end
+
+# |-- ~/.pi/agent/bin wrappers (little-coder; must come after BUN to take precedence)
 set --export PATH ~/.pi/agent/bin $PATH
 
 # |-- Podman

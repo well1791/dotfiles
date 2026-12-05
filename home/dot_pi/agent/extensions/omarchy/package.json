@@ -1,0 +1,12 @@
+{
+  "name": "omarchy",
+  "private": true,
+  "type": "module",
+  "description": "Omarchy look for pi: the mark behind a new session, the folder in the editor border, and the one-line footer. Omarchy's web_fetch/web_search extensions are deliberately excluded — those tool names belong to the pi-smart-fetch and pi-smart-web-search npm packages (settings.json), and pi hard-errors on duplicate tool names. This user-owned folder also holds the extensions/omarchy slot: omarchy-agent-pi-defaults only links its bundle when the slot is empty, and a folder of the user's own wins.",
+  "pi": {
+    "extensions": [
+      "./backdrop.ts",
+      "./footer.ts"
+    ]
+  }
+}

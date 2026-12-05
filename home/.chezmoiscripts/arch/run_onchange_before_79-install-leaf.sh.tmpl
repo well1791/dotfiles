@@ -8,8 +8,8 @@ if log_version leaf; then
 fi
 
 # Install via AUR (pre-compiled binary package)
-log_info "Installing leaf..."
-install_packages leaf-markdown-viewer-bin
+log_info "Installing leaf from the AUR..."
+install_aur_packages leaf-markdown-viewer-bin
 
 # Verify
 if ! check_command leaf; then

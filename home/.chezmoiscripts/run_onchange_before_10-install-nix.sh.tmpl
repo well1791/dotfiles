@@ -7,11 +7,17 @@ if log_version nix; then
     exit 0
 fi
 
-# Install via Determinate Systems installer
+# Install via Determinate Systems installer.
+# `install --no-confirm` is required: chezmoi runs scripts with stdout piped (not a
+# TTY), so the installer's default interactive confirmation cannot get a terminal
+# and its downloader exits 1 ("Unable to run interactively"). Privilege escalation
+# is unaffected -- sudo still prompts for the password on the controlling terminal.
 require_any_command "curl or wget required to install Nix" curl wget
-download_and_run "https://install.determinate.systems/nix" "Installing Nix..."
+download_and_run "https://install.determinate.systems/nix" "Installing Nix..." install --no-confirm
 
-# Verify
+# Verify. The library loaded PATH before nix existed, so re-run the loader to make
+# nix visible to THIS script; later scripts pick it up automatically via the library.
+load_nix_profile
 if check_command nix; then
     log_success "Nix installed successfully" "$(get_version nix)"
     log_warn "Restart your shell or run: source /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh"

@@ -1,12 +1,16 @@
 #!/bin/sh
 # Unified update script for all package managers and tools
-# Updates: system packages, home-manager, uv, rust, nix, devenv, bun, pi,
+# Updates: system packages, home-manager, uv, rust, nix, devenv, bun, pi extensions,
 #          hunk, little-coder, vortix, slumber, lean-ctx, tealdeer cache, flatpak,
 #          python-lsp-server, gopls, choose, serena, absurdctl, sqlit, mergiraf, neo
 # Note: emacs is a system package (updated by step 1, paru/pacman); its
 #       elpaca packages update inside Emacs via `M-x elpaca-update-all`, not here.
 # Note: leaf is an AUR system package (updated by step 1, paru/pacman);
 #       avoid `leaf --update`, it installs a shadow binary outside pacman.
+# Note: pi is a system package (pi-coding-agent, omarchy repo; updated by
+#       step 1, pacman). update-all only refreshes its extensions
+#       (`pi update --extensions`); avoid `pi update --self/--all`, the
+#       binary is root-owned.
 
 set -e
 
@@ -45,7 +49,11 @@ FAILED=0
 # 1. System Packages (pacman/apt/dnf/apk)
 # ============================================================================
 update_arch_pkgs() {
-    if command -v paru >/dev/null 2>&1; then
+    # Follow the distro's default helper: Omarchy ships yay (and wraps it in
+    # omarchy-pkg-*); CachyOS ships paru; plain Arch gets whichever is present.
+    if command -v omarchy-pkg-add >/dev/null 2>&1 && command -v yay >/dev/null 2>&1; then
+        yay -Syu --noconfirm
+    elif command -v paru >/dev/null 2>&1; then
         paru -Syu --noconfirm
     elif command -v yay >/dev/null 2>&1; then
         yay -Syu --noconfirm
@@ -199,65 +207,15 @@ if command -v flatpak >/dev/null 2>&1; then
 fi
 
 # ============================================================================
-# 12. pi coding agent (if installed via bun)
+# 12. pi coding agent extensions (pi binary is a system package, see step 1)
 # ============================================================================
 if command -v pi >/dev/null 2>&1; then
-    print_status "Updating pi coding agent and extensions..."
-    pi update --all || FAILED=$((FAILED + 1))
+    print_status "Updating pi extensions..."
+    pi update --extensions || FAILED=$((FAILED + 1))
 fi
 
 # ============================================================================
-# 13. Rebuild pi's native Node addons (fixes ABI mismatches, e.g.
-#     "Module did not self-register" from better-sqlite3). This happens
-#     because pi runs on Nix-managed node (see ~/.pi/agent/bin/pi), so a
-#     home-manager node upgrade (step 2) or a bun-driven reinstall of
-#     extensions (step 12) can leave native modules compiled against a
-#     stale NODE_MODULE_VERSION.
-#
-#     Only node-gyp builds (build/Release/*.node) are checked: they are
-#     ABI-locked to NODE_MODULE_VERSION. Prebuilt napi/platform binaries
-#     packages ship elsewhere (prebuilds/, *-linux-x64-gnu/) are ABI-stable
-#     and would only produce false positives (e.g. the darwin/win32 ones).
-# ============================================================================
-PI_NPM_DIR="$HOME/.pi/agent/npm"
-PI_NODE="$HOME/.nix-profile/bin/node"
-PI_NPM_BIN="$HOME/.nix-profile/bin/npm"
-if command -v pi >/dev/null 2>&1 && [ -d "$PI_NPM_DIR/node_modules" ] && [ -x "$PI_NODE" ] && [ -x "$PI_NPM_BIN" ]; then
-    print_status "Checking pi extension native modules for ABI mismatches..."
-    BROKEN_PKGS=""
-    # shellcheck disable=SC2044  # npm package paths cannot contain whitespace
-    for so in $(find "$PI_NPM_DIR/node_modules" -name "*.node" -path "*/build/Release/*" 2>/dev/null); do
-        # Paths go through argv, not string-interpolated JS; every $(...)
-        # assignment is guarded because an unguarded failure aborts under set -e.
-        if ! "$PI_NODE" -e "require(process.argv[1])" "$so" >/dev/null 2>&1; then
-            pkg_dir=${so%/build/Release/*}
-            pkg_name=$("$PI_NODE" -e "console.log(require(process.argv[1]).name)" "$pkg_dir/package.json" 2>/dev/null || :)
-            if [ -n "$pkg_name" ] && [ "$pkg_name" != "undefined" ]; then
-                BROKEN_PKGS="$BROKEN_PKGS $pkg_name"
-            fi
-        fi
-    done
-    if [ -n "$BROKEN_PKGS" ]; then
-        print_warning "ABI mismatch found, rebuilding:$BROKEN_PKGS"
-        (
-            cd "$PI_NPM_DIR" || exit 1
-            rebuild_failed=0
-            for pkg_name in $BROKEN_PKGS; do
-                print_status "Rebuilding $pkg_name for $("$PI_NODE" --version)..."
-                if ! "$PI_NODE" "$PI_NPM_BIN" rebuild "$pkg_name"; then
-                    print_warning "Failed to rebuild $pkg_name"
-                    rebuild_failed=1
-                fi
-            done
-            exit "$rebuild_failed"
-        ) || FAILED=$((FAILED + 1))
-    else
-        print_status "Pi native modules OK"
-    fi
-fi
-
-# ============================================================================
-# 14. hunk (review-first terminal diff viewer, installed via bun)
+# 13. hunk (review-first terminal diff viewer, installed via bun)
 # ============================================================================
 if command -v hunk >/dev/null 2>&1 && command -v bun >/dev/null 2>&1; then
     print_status "Updating hunk..."
@@ -265,7 +223,7 @@ if command -v hunk >/dev/null 2>&1 && command -v bun >/dev/null 2>&1; then
 fi
 
 # ============================================================================
-# 15. little-coder (pi-based coding agent for small local models, via bun)
+# 14. little-coder (pi-based coding agent for small local models, via bun)
 # ============================================================================
 if command -v little-coder >/dev/null 2>&1 && command -v bun >/dev/null 2>&1; then
     print_status "Updating little-coder..."
@@ -273,7 +231,7 @@ if command -v little-coder >/dev/null 2>&1 && command -v bun >/dev/null 2>&1; th
 fi
 
 # ============================================================================
-# 16. lean-ctx (context intelligence layer for AI agents)
+# 15. lean-ctx (context intelligence layer for AI agents)
 # ============================================================================
 if command -v lean-ctx >/dev/null 2>&1; then
     print_status "Updating lean-ctx..."
@@ -281,7 +239,7 @@ if command -v lean-ctx >/dev/null 2>&1; then
 fi
 
 # ============================================================================
-# 17. NEO (managed AppImage via chezmoi)
+# 16. NEO (managed AppImage via chezmoi)
 # ============================================================================
 if command -v chezmoi >/dev/null 2>&1 && [ -x "$HOME/.local/bin/neo.AppImage" ]; then
     print_status "Updating NEO AppImage..."

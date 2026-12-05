@@ -6,10 +6,17 @@
 {{- $personal := false -}}{{/* true if this machine should have personal secrets */}}
 {{- "" -}}
 
-{{/* detect distro from os-release */}}
+{{/* detect distro from os-release. Unknown IDs fall back to the first ID_LIKE entry so
+     templates can branch on the distro *family* (e.g. omarchy -> arch); this mirrors the
+     ID_LIKE fallback in .chezmoitemplates/install-lib.sh. To branch on a distro's own ID,
+     add it to $knownDistros (and to the matching list in .chezmoiignore.tmpl). */}}
 {{- $distro := "unknown" -}}
 {{- if (and (eq .chezmoi.os "linux") (hasKey .chezmoi.osRelease "id")) -}}
 {{-   $distro = .chezmoi.osRelease.id -}}
+{{- end -}}
+{{- $knownDistros := list "cachyos" "arch" "manjaro" "endeavouros" "ubuntu" "debian" "linuxmint" "pop" "fedora" "rhel" "centos" "rocky" "almalinux" -}}
+{{- if and (not (has $distro $knownDistros)) (hasKey .chezmoi.osRelease "idLike") (ne .chezmoi.osRelease.idLike "") -}}
+{{-   $distro = first (splitList " " .chezmoi.osRelease.idLike) -}}
 {{- end -}}
 
 {{/* detect ephemeral environments: codespaces, containers, VMs */}}
@@ -35,6 +42,11 @@
 {{- $workEmail := promptStringOnce . "work_email" "Work email address" -}}
 {{- $partnerEmail := promptStringOnce . "partner_email" "Partner email address" -}}
 
+# Secrets (SSH key, API keys) are age-encrypted. The identity lives at
+# ~/.config/chezmoi/key.txt (never committed — keep a backup outside the repo).
+# The recipient below is the public key and is safe to commit.
+encryption = "age"
+
 [data]
     name = {{ $name | quote }}
     email = {{ $email | quote }}
@@ -48,3 +60,7 @@
 
 [diff]
     pager = "delta"
+
+[age]
+    identity = "~/.config/chezmoi/key.txt"
+    recipient = "age152prmnfkpdjks03435twzxd6vzxw5vkw2vh2xudt4y7gpjwxmu7qsgfp50"
