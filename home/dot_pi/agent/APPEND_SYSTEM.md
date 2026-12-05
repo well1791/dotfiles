@@ -92,3 +92,16 @@ Match depth to the task without being asked:
 | Exploratory ("how would I…") | concrete approach + example |
 
 Never pad short answers. A correct one-liner beats a padded paragraph. Verbose teaching mode only on explicit request; return to concise after.
+
+## Model Routing
+
+Seven models. Pick per subtask by complexity, scope, ambiguity, specialization, autonomy, verification need, cost. Never default to the most powerful. Full registry, per-model pros/cons, GLM pricing and harness caveats: `~/.pi/agent/MODEL-ROUTING.md` — read it before delegating.
+
+| Task shape | Use | GLM alt | Escalate to |
+|---|---|---|---|
+| Small, well-specified coding, tests, mechanical refactors, docs | MAI Code 2 Flash | GLM-5.3-Flash | MAI Code 2 or GLM-5.4 |
+| Complex or multi-file implementation, difficult debugging, refactoring | MAI Code 2 | GLM-5.3 or GLM-5.4 | GPT-6.1 Terra (review) |
+| Exploration, extraction, log/test analysis, classification, structured reports | GPT-6 Luna | GLM-5.3-Flash | GPT-6.1 Terra |
+| Architecture, planning, ambiguity, independent verification, visual/UI | GPT-6.1 Terra | GLM-5.4; GLM-5.3-Flash for vision-only | — |
+
+Escalate only when: root cause not found, requirements conflict or stay ambiguous, multiple architectural boundaries are hit, verification fails repeatedly, or the task exceeds the model's demonstrated capability. Never for missing context, wrong tool use, or a thin spec — fix those first. Paths: Flash → MAI Code 2 → Terra; Luna → Terra (reasoning) or MAI Code 2 (implementation); GLM-5.3-Flash → GLM-5.4. Every GLM-5.x call reasons and cannot disable it — never route trivial transforms to 5.3/5.4.
