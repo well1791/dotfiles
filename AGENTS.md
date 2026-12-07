@@ -202,6 +202,7 @@ $ variable: <command that produces selectable options> | fzf
 | direnv | — | Auto-loads .envrc; integrates with devenv for automatic shell activation |
 | pi | — | Terminal coding agent; native system package `pi-coding-agent` (Omarchy repo, self-contained binary — no Node/bun), installed by `run_onchange_after_60-install-pi.sh`; extensions updated via `update-all` step 12 (`pi update --extensions`), binary via system packages. Retired the old bun-global install + `~/.pi/agent/bin/pi` nix-node wrapper (bun's global tree vanished → `MODULE_NOT_FOUND`). `dot_pi/agent/extensions/omarchy/` holds the Omarchy-bundle slot with backdrop+footer only (symlinked to `/usr/share/omarchy/default/agents/pi`) — Omarchy's web tools are skipped because the `pi-smart-*` npm packages own those tool names and pi hard-errors on duplicates. |
 | distrobox | podman | Container manager that uses podman as backend |
+| fuse-overlayfs | podman | Rootless podman overlay mount helper — REQUIRED by `~/.config/containers/storage.conf` (`mount_program`); the graphroot at `/mnt/storage/containers/storage` stores layer whiteouts in fuse (`.wh.*`) format, so native kernel overlay cannot mount those layers (phantom files break container boots). Installed by `run_onchange_before_53-install-fuse-overlayfs.sh.tmpl`. |
 | podman-compose | podman | docker-compose-compatible multi-container orchestrator for podman |
 | television | — | Standalone. Replaces fzf for shell integration (Ctrl-T, Ctrl-R) only. |
 | avahi | nss-mdns | mDNS responder for .local hostname resolution on local network |
