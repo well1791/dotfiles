@@ -95,6 +95,7 @@ During the initial setup, the following tools are automatically installed:
 
 ### 6. **[Podman](https://podman.io)** - Daemonless container engine
 - Docker-compatible, rootless container support
+- Rootless storage uses `fuse-overlayfs` (see 6d) via `~/.config/containers/storage.conf`
 - Installed via system package manager (pacman/apt/dnf)
 - Update: `sudo pacman -Syu` (or your distro's update command)
 
@@ -106,6 +107,11 @@ During the initial setup, the following tools are automatically installed:
 
 ### 6c. **[podman-compose](https://github.com/containers/podman-compose)** - docker-compose-compatible orchestrator for Podman
 - Runs multi-container `compose.yaml` stacks against the Podman backend
+- Installed via system package manager (pacman/apt/dnf)
+- Update: `sudo pacman -Syu` (or your distro's update command)
+
+### 6d. **[fuse-overlayfs](https://github.com/containers/fuse-overlayfs)** - FUSE overlay for rootless Podman
+- Required by `~/.config/containers/storage.conf` (`mount_program`); the graphroot at `/mnt/storage/containers/storage` stores layer whiteouts in fuse (`.wh.*`) format — do not switch to native kernel overlay for that store
 - Installed via system package manager (pacman/apt/dnf)
 - Update: `sudo pacman -Syu` (or your distro's update command)
 

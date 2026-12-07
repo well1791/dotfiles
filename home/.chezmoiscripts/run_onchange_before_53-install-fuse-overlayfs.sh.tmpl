@@ -1,0 +1,15 @@
+{{ template "install-header.sh.tmpl" . }}
+# Install fuse-overlayfs (rootless podman overlay storage mount helper)
+# https://github.com/containers/fuse-overlayfs
+
+if log_version fuse-overlayfs; then
+    exit 0
+fi
+
+log_info "Installing fuse-overlayfs..."
+install_packages fuse-overlayfs
+
+if ! check_command fuse-overlayfs; then
+    die "fuse-overlayfs installation failed"
+fi
+log_success "fuse-overlayfs installed" "$(get_version fuse-overlayfs)"

@@ -1,13 +1,14 @@
 [Desktop Entry]
 # Overrides the packaged /usr/share/applications/helium.desktop: the default
-# Helium launcher opens the personal ("mine") profile instance. The work
-# profile has its own helium-work.desktop. StartupWMClass groups the taskbar
-# entry with the mine instance's windows (class helium-mine).
+# Helium launcher opens the personal ("mine") profile instance, raising the
+# existing window when one is already open (omarchy-launch-or-focus).
+# StartupWMClass groups the taskbar entry with the mine instance's windows
+# (class helium-mine).
 Version=1.0
 Name=Helium Browser
 GenericName=Web Browser
 Comment=Access the Internet
-Exec=helium-browser --user-data-dir={{ .chezmoi.homeDir }}/.config/helium-mine --class=helium-mine %U
+Exec=omarchy-launch-or-focus helium-mine -- helium-browser --user-data-dir={{ .chezmoi.homeDir }}/.config/helium-mine --class=helium-mine %U
 StartupNotify=true
 Terminal=false
 Icon=helium-browser
