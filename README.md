@@ -6,6 +6,10 @@ Well's dotfiles, managed with [`chezmoi`](https://github.com/twpayne/chezmoi).
 
 ## Quick Start
 
+On a machine keeping this repository on `/mnt/storage`, follow
+[Repository on the storage drive](#repository-on-the-storage-drive) before
+running the command below. Otherwise, use the default source location:
+
 ```sh
 chezmoi init --apply well1791
 ```
@@ -42,6 +46,53 @@ findmnt /mnt/storage
 > **Note:** the `/nix` bind mount (`/mnt/storage/nix` → `/nix`) is machine-specific
 > and stays manual. If your machine keeps its nix store on the storage drive, add
 > `/mnt/storage/nix /nix none bind 0 0` to `/etc/fstab` yourself.
+
+### Repository on the storage drive
+
+On machines using this layout, the repository lives at `/mnt/storage/chezmoi`;
+`~/.local/share/chezmoi` is a symlink to it. The source directory inside the
+repository is `home/` (via `.chezmoiroot`). The symlink keeps the usual chezmoi
+and other tool paths working.
+
+**After reinstalling, if the storage drive still contains the repository:**
+
+1. Mount the intended storage drive at `/mnt/storage` **before** initializing
+   chezmoi. The auto-mount script above runs during `apply`, so it cannot make
+   the repository available for this initial step. Confirm the mount and inspect
+   the existing repository, including any uncommitted changes:
+
+   ```fish
+   findmnt --mountpoint /mnt/storage
+   git -C /mnt/storage/chezmoi status
+   ```
+
+2. Ensure `~/.local/share/chezmoi` does not already exist, including as a
+   symlink. If it does, stop and inspect it rather than overwriting it. Then:
+
+   ```fish
+   mkdir -p ~/.local/share
+   ln -sT /mnt/storage/chezmoi ~/.local/share/chezmoi
+   chezmoi init --apply well1791
+   ```
+
+   This reuses the repository already on the drive; it does not replace it with
+   a fresh clone. Run `chezmoi source-path` and `chezmoi diff` to check the setup.
+
+**If there is no repository on the storage drive:** run the normal Quick Start
+first, ensure the intended drive is mounted at `/mnt/storage`, and confirm
+`/mnt/storage/chezmoi` does not exist. Stop if it does; do not overwrite an
+existing repository. Close shells and applications using the repository, then:
+
+```fish
+mv -T ~/.local/share/chezmoi /mnt/storage/chezmoi
+ln -sT /mnt/storage/chezmoi ~/.local/share/chezmoi
+chezmoi source-path
+chezmoi diff
+```
+
+If the drive is unavailable, the symlink is broken and chezmoi cannot access its
+source until the drive is mounted again. This layout is machine-specific; other
+machines can keep chezmoi's default source location.
 
 ## Architecture
 
