@@ -44,25 +44,26 @@ o.bind("CTRL + ALT + SHIFT + H", "Google Chrome", { launch = "google-chrome-stab
 o.bind("CTRL + ALT + SHIFT + I", "Ghostty", { launch = "ghostty", focus = "^com.mitchellh.ghostty$" })
 o.bind("CTRL + ALT + SHIFT + T", "Teams", { launch = "teams-for-linux", focus = "^teams-for-linux$" })
 
--- SUPER+W and SUPER+S are deliberately unbound. hl.unbind removes every bind
--- on the chord, so Omarchy's defaults (Close window / Toggle scratchpad) stay
--- gone too. SUPER+Q still closes windows. ALT+TAB / ALT+SHIFT+TAB remain
--- unbound from the earlier window-cycling setup; delete those two lines to
--- restore Omarchy's default ALT+TAB cycling.
-hl.unbind("SUPER + W")
-hl.unbind("SUPER + S")
+-- SUPER + K: Next window (same as Alt+Tab)
+hl.unbind("SUPER + K")
+o.bind("SUPER + K", "Focus on next window", hl.dsp.window.cycle_next())
+o.bind("SUPER + K", "Reveal active window on top", hl.dsp.window.bring_to_top())
+
+-- SUPER + I: Previous window (same as Alt+Shift+Tab)
+hl.unbind("SUPER + I")
+o.bind("SUPER + I", "Send active window to bottom", hl.dsp.window.alter_zorder({ mode = "bottom" }))
+o.bind("SUPER + I", "Focus on previous window", hl.dsp.window.cycle_next({ next = false }))
+
+-- ALT+TAB / ALT+SHIFT+TAB remain unbound from the earlier window-cycling setup;
+-- delete those two lines to restore Omarchy's default ALT+TAB cycling.
 hl.unbind("ALT + TAB")
 hl.unbind("ALT + SHIFT + TAB")
 
--- Focus navigation: SUPER+I/K focus the window above/below (SUPER+I replaced
--- Switch input language, SUPER+K replaced the Keybindings menu). SUPER+J now
--- opens the Keybindings menu (was: Toggle window split).
-o.rebind("SUPER + I", "Focus on above window", hl.dsp.focus({ direction = "u" }))
-o.rebind("SUPER + K", "Focus on below window", hl.dsp.focus({ direction = "d" }))
+-- SUPER+J now opens the Keybindings menu (was: Toggle window split).
 o.rebind("SUPER + J", "Keybindings", { menu = "learn.keybindings" })
 
--- Unbound defaults: terminal (SUPER+RETURN), the browser launchers, and the
--- X webapp. The CTRL+ALT+SHIFT app shortcuts above cover browser access.
+-- Unbound defaults: terminal (SUPER+RETURN), the browser launchers.
+-- The CTRL+ALT+SHIFT app shortcuts above cover browser access.
 hl.unbind("SUPER + RETURN")
 hl.unbind("SUPER + SHIFT + RETURN")
 hl.unbind("SUPER + SHIFT + B")
