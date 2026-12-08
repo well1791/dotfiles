@@ -1,8 +1,13 @@
 #!/bin/sh
 # Unified update script for all package managers and tools
 # Updates: system packages, home-manager, uv, rust, nix, devenv, bun, pi extensions,
-#          hunk, little-coder, vortix, slumber, lean-ctx, tealdeer cache, flatpak,
-#          python-lsp-server, gopls, choose, serena, absurdctl, sqlit, mergiraf, neo
+#          hunk, little-coder, vortix, slumber, lean-ctx (AUR + upstream check),
+#          tealdeer cache, flatpak, python-lsp-server, gopls, choose, serena,
+#          absurdctl, sqlit, mergiraf, neo
+# Ends with a warning listing the updates it cannot do itself (MANUAL below).
+# Note: lean-ctx is an AUR system package (lean-ctx-bin, updated by step 1,
+#       paru/yay); avoid `lean-ctx update`, it replaces the pacman-owned binary
+#       and rewrites shell hooks and the lean-ctx block in ~/.pi/agent/AGENTS.md.
 # Note: emacs is a system package (updated by step 1, paru/pacman); its
 #       elpaca packages update inside Emacs via `M-x elpaca-update-all`, not here.
 # Note: leaf is an AUR system package (updated by step 1, paru/pacman);
@@ -44,6 +49,9 @@ print_warning() {
 
 # Track if any updates failed
 FAILED=0
+
+# Reminders for updates this script cannot do itself; printed at the end
+MANUAL=""
 
 # ============================================================================
 # 1. System Packages (pacman/apt/dnf/apk)
@@ -124,6 +132,18 @@ if command -v uv >/dev/null 2>&1; then
     print_status "Updating uv tools (sqlit, serena, absurdctl, python-lsp-server, etc.)..."
     uv tool upgrade --all || FAILED=$((FAILED + 1))
     # Note: after absurdctl upgrade, run `absurdctl migrate` if schema changed
+    # lean-ctx's gateway spawns its own Serena, pinned in ~/.config/lean-ctx/config.toml
+    # (chezmoi source: home/dot_config/private_lean-ctx/private_config.toml). The pin
+    # does not follow `uv tool upgrade`, so flag it when it trails the uv tool.
+    if [ -r "$HOME/.config/lean-ctx/config.toml" ] && command -v serena >/dev/null 2>&1; then
+        PIN_LINE=$(grep -o 'serena-agent==[0-9][0-9.]*' "$HOME/.config/lean-ctx/config.toml" 2>/dev/null || true)
+        SERENA_PIN=${PIN_LINE#serena-agent==}
+        SERENA_INSTALLED=$(serena --version 2>/dev/null | grep -o '[0-9][0-9.]*' | head -n 1 || true)
+        if [ -n "$SERENA_PIN" ] && [ -n "$SERENA_INSTALLED" ] && [ "$SERENA_PIN" != "$SERENA_INSTALLED" ]; then
+            MANUAL="${MANUAL}  - lean-ctx gateway: serena-agent==$SERENA_PIN pin trails the uv tool ($SERENA_INSTALLED); bump it in home/dot_config/private_lean-ctx/private_config.toml, then chezmoi apply and systemctl --user restart lean-ctx-daemon
+"
+        fi
+    fi
 else
     print_warning "uv not found, skipping"
 fi
@@ -231,11 +251,19 @@ if command -v little-coder >/dev/null 2>&1 && command -v bun >/dev/null 2>&1; th
 fi
 
 # ============================================================================
-# 15. lean-ctx (context intelligence layer for AI agents)
+# 15. lean-ctx (AUR package lean-ctx-bin — upgraded by step 1). Only check
+#     whether upstream is ahead of the AUR package; never `lean-ctx update`
+#     (see the note at the top).
 # ============================================================================
 if command -v lean-ctx >/dev/null 2>&1; then
-    print_status "Updating lean-ctx..."
-    lean-ctx update || FAILED=$((FAILED + 1))
+    LC_CHECK=$(lean-ctx update --check 2>&1 || true)
+    case "$LC_CHECK" in
+        *"Update available"*)
+            LC_LINE=$(printf '%s\n' "$LC_CHECK" | grep 'Update available' | tr -d '\033' | sed 's/\[[0-9;]*m//g; s/^[[:space:]]*//')
+            MANUAL="${MANUAL}  - lean-ctx: ${LC_LINE#Update available: } upstream, but the binary comes from AUR lean-ctx-bin (step 1); nothing to run by hand, redo update-all once the AUR package is bumped
+"
+            ;;
+    esac
 fi
 
 # ============================================================================
@@ -254,5 +282,12 @@ if [ $FAILED -eq 0 ]; then
     print_status "✓ All updates completed successfully!"
 else
     print_error "$FAILED update(s) failed. Check the output above for details."
-    exit 1
 fi
+
+# Updates this script cannot do itself: the standing one plus anything collected above
+MANUAL="${MANUAL}  - Emacs: M-x elpaca-update-all (elpaca packages are not managed here)
+"
+print_warning "Manual updates left to do:"
+printf '%s' "$MANUAL"
+
+[ $FAILED -eq 0 ] || exit 1

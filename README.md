@@ -231,9 +231,10 @@ Installed via system package manager (pacman/apt/dnf):
 - Reduces LLM token consumption by 60-90% via shell hook compression and MCP server
 - 77 MCP tools, 95+ shell compression patterns, persistent session cache
 - Pi integration via `pi-lean-ctx` package (embedded MCP bridge)
-- Installed via AUR (`lean-ctx-bin`) or `curl -fsSL https://leanctx.com/install.sh | sh`
+- Installed via AUR (`lean-ctx-bin`, `arch/92-install-lean-ctx`); upgraded by `update-all` step 1 — do not run `lean-ctx update` (replaces the pacman-owned binary and rewrites shell hooks)
 - Config: `~/.config/lean-ctx/config.toml`
 - Fish hook: `lean-ctx init fish | source`
+- Daemon: `lean-ctx-daemon.service` (tool-owned unit), autostart enabled by `run_onchange_after_94-enable-lean-ctx-daemon`
 - Update: `lean-ctx update` (or `update-all`)
 
 ### 21. **[python-lsp-server](https://github.com/python-lsp/python-lsp-server)** - Python Language Server
@@ -272,7 +273,7 @@ Installed via system package manager (pacman/apt/dnf):
 - MCP server providing IDE-grade symbol operations: find, rename, refactor, diagnostics
 - Supports 40+ languages via language server protocol
 - Installed via `uv tool install -p 3.13 serena-agent`
-- Update: `uv tool upgrade serena-agent`
+- Update: `uv tool upgrade serena-agent` (`update-all` step 3); lean-ctx's gateway spawns a second, pinned copy — `serena-agent==<pin>` in `~/.config/lean-ctx/config.toml`, `update-all` warns when the pin trails the uv tool
 - Config: `~/.serena/serena_config.yml`
 - Pi context: `~/.serena/contexts/pi.yml` (semantic tools only, overlapping tools disabled)
 - Connected to pi via MCP (`~/.pi/agent/mcp.json`)
@@ -335,11 +336,11 @@ Installed via system package manager (pacman/apt/dnf):
 - User extensions and model overrides: `~/.config/little-coder/`
 - Update: `bun add -g little-coder` (or `update-all`)
 
-### 33. **[billion-context](https://github.com/ranxianglei/billion-context)** - Context-compression proxy for pi
-- Sits between pi and model APIs, folding consumed conversation into layered summaries (model-driven `compress`/`decompress`/`search_context`/`acp_status` tools)
-- Installed as a pi package: `pi install npm:billion-context` — self-spawning loopback proxy (port zone 18787+), no env vars or URL edits needed
-- Config: `~/.config/billion-context/billion-context.json` (chezmoi-managed; built-in `acp_delegate` subagents disabled in favor of `pi-subagents`)
-- Session state: `~/.local/share/billion-context/`; log: `~/.local/state/billion-context/bili.log`
+### 33. **[billion-context](https://github.com/ranxianglei/billion-context)** - Context-compression layer for pi
+- Folds consumed conversation into layered summaries via model-driven `compress`/`decompress`/`search_context`/`acp_status` tools; `/acp` shows context usage and cache health
+- Declared as `npm:billion-context` in the chezmoi-managed `~/.pi/agent/settings.json` — pi installs it on start; no `bili` CLI, env vars or URL edits needed. It is the native pi plugin: since 0.1.219 the compression engine runs in-process (inline lane), so no proxy or port is spawned; `BILI_PI_INLINE=0` (or `"pi": {"inline": false}`) restores the old proxy posture. Never add the legacy standalone `billion-context-pi` package — both active means double compression
+- Config: `~/.config/billion-context/billion-context.json` (chezmoi-managed; built-in `acp_delegate` subagents disabled in favor of `pi-subagents`; session GC after 14 days)
+- Session state: `~/.local/share/billion-context/sessions/` (created world-readable); log: `~/.local/state/billion-context/bili.log`. Each session also opens two loopback-only listeners (web UI, codex WS bridge) that close with it
 - Health check in-session: `/acp` (status) and `/acp-cache` (prefix-cache hit report; healthy = 95-97%)
 - Update: `pi update --extensions` (or `update-all`)
 

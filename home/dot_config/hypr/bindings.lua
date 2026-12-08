@@ -44,16 +44,22 @@ o.bind("CTRL + ALT + SHIFT + H", "Google Chrome", { launch = "google-chrome-stab
 o.bind("CTRL + ALT + SHIFT + I", "Ghostty", { launch = "ghostty", focus = "^com.mitchellh.ghostty$" })
 o.bind("CTRL + ALT + SHIFT + T", "Teams", { launch = "teams-for-linux", focus = "^teams-for-linux$" })
 
--- Window cycling: the ALT+TAB / ALT+SHIFT+TAB pairs moved to SUPER+W / SUPER+S.
--- Each chord keeps Omarchy's two-dispatcher pair (cycle + raise; see the
--- defaults in tiling.lua). SUPER+W replaced Close window (SUPER+Q still
--- closes); SUPER+S replaced Toggle scratchpad.
-o.rebind("SUPER + W", "Focus on next window", hl.dsp.window.cycle_next())
-o.bind("SUPER + W", "Reveal active window on top", hl.dsp.window.bring_to_top())
-o.rebind("SUPER + S", "Focus on previous window", hl.dsp.window.cycle_next({ next = false }))
-o.bind("SUPER + S", "Reveal active window on top", hl.dsp.window.alter_zorder({ mode = "bottom" }))
+-- SUPER+W and SUPER+S are deliberately unbound. hl.unbind removes every bind
+-- on the chord, so Omarchy's defaults (Close window / Toggle scratchpad) stay
+-- gone too. SUPER+Q still closes windows. ALT+TAB / ALT+SHIFT+TAB remain
+-- unbound from the earlier window-cycling setup; delete those two lines to
+-- restore Omarchy's default ALT+TAB cycling.
+hl.unbind("SUPER + W")
+hl.unbind("SUPER + S")
 hl.unbind("ALT + TAB")
 hl.unbind("ALT + SHIFT + TAB")
+
+-- Focus navigation: SUPER+I/K focus the window above/below (SUPER+I replaced
+-- Switch input language, SUPER+K replaced the Keybindings menu). SUPER+J now
+-- opens the Keybindings menu (was: Toggle window split).
+o.rebind("SUPER + I", "Focus on above window", hl.dsp.focus({ direction = "u" }))
+o.rebind("SUPER + K", "Focus on below window", hl.dsp.focus({ direction = "d" }))
+o.rebind("SUPER + J", "Keybindings", { menu = "learn.keybindings" })
 
 -- Unbound defaults: terminal (SUPER+RETURN), the browser launchers, and the
 -- X webapp. The CTRL+ALT+SHIFT app shortcuts above cover browser access.

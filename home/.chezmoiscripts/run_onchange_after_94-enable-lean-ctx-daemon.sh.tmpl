@@ -1,0 +1,27 @@
+{{ template "install-header.sh.tmpl" . }}
+# Enable the lean-ctx daemon autostart (systemd user unit)
+# https://github.com/yvgude/lean-ctx
+#
+# lean-ctx owns the generated unit (~/.config/systemd/user/lean-ctx-daemon.service)
+# and rewrites it through its own commands, so it is NOT a chezmoi-managed file
+# (same pattern as the tuios integration in 93). `lean-ctx daemon enable` is
+# idempotent: it installs the unit and starts the daemon. Without it the daemon
+# only starts when an agent session spawns it, and `lean-ctx doctor` reports
+# the unit as inactive.
+
+if ! check_command lean-ctx; then
+    log_info "lean-ctx not installed; skipping daemon autostart"
+    exit 0
+fi
+
+if is_dry_run; then
+    log_info "[DRY RUN] Would run: lean-ctx daemon enable"
+    exit 0
+fi
+
+log_info "Enabling lean-ctx-daemon.service..."
+if ! lean-ctx daemon enable; then
+    log_warn "lean-ctx daemon enable failed - run it manually in a terminal"
+    exit 0
+fi
+log_success "lean-ctx daemon autostart enabled" "$(get_version lean-ctx)"

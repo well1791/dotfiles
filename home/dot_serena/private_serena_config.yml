@@ -164,12 +164,11 @@ project_serena_folder_location: "$projectDir/.serena"
 
 # the list of registered project paths (updated automatically).
 projects:
+- /home/well/.local/share/chezmoi
 - /mnt/storage/Code/work/EE2/EE2.1
 - /mnt/storage/Code/work/EE3/EE3.1
 - /mnt/storage/Code/work/EE3/EE3.2
 - /mnt/storage/Code/work/EE3/EE3.3
-- /mnt/storage/Code/work/sage/agent
-- /mnt/storage/Code/work/sage/agent/Sage/Code/EE/Backend
 - /mnt/storage/Code/work/sage/sage.1
 - /mnt/storage/Code/work/sage/sage.2
 - /mnt/storage/Code/work/sage/sage.3
