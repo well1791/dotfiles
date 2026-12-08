@@ -43,6 +43,7 @@ o.bind("CTRL + ALT + SHIFT + G", "Helium", { launch = "helium-browser --user-dat
 o.bind("CTRL + ALT + SHIFT + H", "Google Chrome", { launch = "google-chrome-stable", focus = "^google-chrome$" })
 o.bind("CTRL + ALT + SHIFT + I", "Ghostty", { launch = "ghostty", focus = "^com.mitchellh.ghostty$" })
 o.bind("CTRL + ALT + SHIFT + T", "Teams", { launch = "teams-for-linux", focus = "^teams-for-linux$" })
+o.bind("CTRL + ALT + SHIFT + Y", "YouTube", { launch = "helium-browser --class=helium-youtube --app=https://youtube.com/", focus = "^chrome-youtube.com__-Default$" })  -- helium ignores --class in app mode; real WM class is chrome-youtube.com__-Default
 
 -- SUPER + K: Next window (same as Alt+Tab)
 hl.unbind("SUPER + K")
