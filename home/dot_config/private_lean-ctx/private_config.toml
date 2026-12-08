@@ -25,7 +25,7 @@ extra_roots = [
 ]
 compression_level = "standard"
 memory_profile = "performance"
-tool_profile = "power"
+tool_profile = "standard"
 
 [updates]
 auto_update = true
@@ -46,7 +46,7 @@ enabled = true
 command = "uvx"
 args = [
   "--from",
-  "serena-agent==1.5.3",
+  "serena-agent==2.1.0",
   "serena",
   "start-mcp-server",
   "--context",

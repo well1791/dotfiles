@@ -142,7 +142,7 @@ Three layers, applied in order of token cost and precision. Lower layers first.
 
 The `ctx_*` tools (pi-lean-ctx extension) token-compress output, cache reads (unchanged re-reads ~13 tokens), and auto-index with no activation step. Do NOT shell out to CLI equivalents for anything they cover.
 
-**Tool profile is `lean`** — only 12 tools are registered: `ctx_read`, `ctx_shell`, `shell`, `ctx_search`, `ctx_glob`, `ctx_tree`, `ctx_session`, `ctx_compose`, `ctx_callgraph`, `ctx_patch`, `ctx_call`, `ctx_expand`. Every other `ctx_*` tool named below is NOT a direct tool: invoke it through `ctx_call` instead, e.g. `ctx_call("ctx_grep", {pattern: "...", path: "..."})`, `ctx_call("ctx_edit", {...})`, `ctx_call("ctx_outline", {...})`. All 79 lean-ctx tools remain callable this way.
+**Tool profile is `standard`** — 15 `ctx_*` tools are registered directly: `ctx_read`, `ctx_shell`, `ctx_search`, `ctx_glob`, `ctx_tree`, `ctx_session`, `ctx_compose`, `ctx_callgraph`, `ctx_graph`, `ctx_patch`, `ctx_delta`, `ctx_execute`, `ctx_knowledge`, `ctx_url_read`, `ctx_expand`, plus the `ctx_call` gateway. Every other `ctx_*` tool named below (`ctx_grep`, `ctx_find`, `ctx_ls`, `ctx_edit`, `ctx_outline`, …) is NOT a direct tool: invoke it through `ctx_call`, e.g. `ctx_call("ctx_grep", {pattern: "...", path: "..."})`. The profile lives in chezmoi-managed `~/.config/lean-ctx/config.toml` (`tool_profile`) — switch it by editing the chezmoi source, not with `lean-ctx tools <name>` (that writes the target and `chezmoi apply` reverts it).
 
 | Operation | Use | NOT |
 |---|---|---|
@@ -157,7 +157,7 @@ The `ctx_*` tools (pi-lean-ctx extension) token-compress output, cache reads (un
 | Downstream MCP gateway | `ctx_tools` (find / call / list) | registering every catalog |
 | Hash-anchored / bulk edit | `ctx_patch`, `ctx_edit` | `sd` for code |
 
-`ctx_callgraph` / `ctx_graph` carry Serena's LSP reference edges — Serena is wired behind the gateway as a `code-symbols` addon (`lean-ctx addon list` → `✓ serena`).
+Serena is attached to lean-ctx as the `code-symbols` **gateway server** (`~/.config/lean-ctx/config.toml` → `[[gateway.servers]]`, `uvx serena-agent==1.5.3`; `ctx_tools list` → `serena [stdio, enabled]`; `lean-ctx addon list` is a different feature and shows none). That server starts without an active project, so in practice `ctx_callgraph` / `ctx_graph` resolve from lean-ctx's own tree-sitter graph — for LSP-grade references use `serena_find_referencing_symbols` (Layer 2) instead.
 
 ### Layer 2 — Serena (LSP-precise symbol operations)
 
@@ -225,3 +225,21 @@ These files are living configuration. Keep them honest:
 - After a correction, route the fix to the right file: behavior → APPEND_SYSTEM.md; operations → AGENTS.md; tool syntax → CLI-TOOLS.md.
 - Prune test, per line: "Would removing this cause a mistake?" If no, delete. Bloated instruction files get ignored wholesale.
 - Ceilings: AGENTS.md ~300 lines, APPEND_SYSTEM.md ~120. Shard detail into skills or linked files instead of growing these.
+
+<!-- lean-ctx-rules -->
+<!-- version: 13 -->
+
+lean-ctx shadow mode: native read/search/shell calls auto-route to ctx_* — no tool-mapping needed.
+File editing → the host's native edit tool (lean-ctx only handles reads); if denied, use ctx_patch.
+Exclusive tools (no native trigger): ctx_compose (search + read + symbols), ctx_search(action=symbol) (exact symbol), ctx_search(action=semantic) (by meaning), ctx_callgraph (callers), ctx_knowledge / ctx_session (memory).
+<!-- lean-ctx-compression -->
+OUTPUT STYLE: dense
+- Each statement = one atomic fact line
+- Use abbreviations: fn, cfg, impl, deps, req, res, ctx, err, ret
+- Diff lines only (+/-/~), never repeat unchanged code
+- Symbols: → (causes), + (adds), − (removes), ~ (modifies), ∴ (therefore)
+- No narration, no filler, no hedging
+- BUDGET: ≤200 tokens per response unless code block required
+<!-- /lean-ctx-compression -->
+Pi (pi-lean-ctx), for each tool it lists: Grep -> ctx_grep(pattern, path), Glob/find -> ctx_find(pattern, path), ls -> ctx_ls(path); ctx_search, ctx_glob and ctx_tree also only when listed.
+<!-- /lean-ctx-rules -->
