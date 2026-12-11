@@ -44,6 +44,7 @@ o.bind("CTRL + ALT + SHIFT + H", "Google Chrome", { launch = "google-chrome-stab
 o.bind("CTRL + ALT + SHIFT + I", "Ghostty", { launch = "ghostty", focus = "^com.mitchellh.ghostty$" })
 o.bind("CTRL + ALT + SHIFT + T", "Teams", { launch = "teams-for-linux", focus = "^teams-for-linux$" })
 o.bind("CTRL + ALT + SHIFT + Y", "YouTube", { launch = "helium-browser --class=helium-youtube --app=https://youtube.com/", focus = "^chrome-youtube.com__-Default$" })  -- helium ignores --class in app mode; real WM class is chrome-youtube.com__-Default
+o.bind("CTRL + ALT + SHIFT + F", "Focus panel", "omarchy-shell omarchy-focus toggle")
 
 -- SUPER + K: Next window (same as Alt+Tab)
 hl.unbind("SUPER + K")
@@ -70,3 +71,4 @@ hl.unbind("SUPER + SHIFT + RETURN")
 hl.unbind("SUPER + SHIFT + B")
 hl.unbind("SUPER + SHIFT + ALT + B")
 hl.unbind("SUPER + SHIFT + X")
+
