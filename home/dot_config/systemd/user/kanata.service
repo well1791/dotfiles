@@ -16,7 +16,7 @@ Environment=PATH=/usr/local/bin:/usr/local/sbin:/usr/bin:/bin:%h/.cargo/bin
 # IOSchedulingClass=realtime
 # Nice=-20
 Type=simple
-ExecStart=/usr/bin/sh -c 'exec $$(which kanata) --cfg $${HOME}/.config/kanata/config.kbd'
+ExecStart=/usr/bin/sh -c 'exec /usr/bin/kanata_cmd_allowed --cfg $${HOME}/.config/kanata/config.kbd'
 Restart=no
 
 [Install]
