@@ -30,4 +30,10 @@ nordvpn groups
 # Show current settings
 nordvpn settings
 
+# Re-register the bar tray icon (drawn by norduserd, not the GUI)
+nordvpn set tray off; and nordvpn set tray on
+
+# Launch the official GUI (separate window app)
+nordvpn-gui
+
 $ country: nordvpn countries 2>/dev/null | tr ',' '\n' | tr -d ' \t' | grep -v '^$' | fzf
