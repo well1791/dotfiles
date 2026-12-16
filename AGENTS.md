@@ -208,6 +208,7 @@ $ variable: <command that produces selectable options> | fzf
 | avahi | nss-mdns | mDNS responder for .local hostname resolution on local network |
 | tuios | — | Terminal multiplexer/window manager, installed via AUR package `tuios-bin`; pi agent-state integration via `.chezmoiscripts/run_onchange_after_93-integrate-tuios-pi.sh` (tuios-owned files, re-run keyed on tuios version) |
 | vortix | openvpn | VPN TUI that manages tunnels via system openvpn binary |
+| nordvpn | — | Commercial VPN CLI + daemon + official GUI tray app; AUR packages `nordvpn-bin` + `nordvpn-gui-bin` via generic `run_onchange_before_76a-install-nordvpn` (Arch-family guard inside; depends on the 00 AUR helper). Script enables `nordvpnd`, adds the user to the `nordvpn` group (re-login needed), and kicks tray registration with `nordvpn set tray off/on` (the bar icon is drawn by `norduserd` and its first-start registration can silently fail — repeat the toggle if it ever disappears); GUI autostarts via `dot_config/autostart/nordvpn-gui.desktop`; updated by `update-all` step 1. |
 | sqlit | uv | Installed via uv tool with mssql-python driver |
 | lazyjira | — | Standalone Go binary; uses Jira REST API directly |
 | hunk | bun | Review-first terminal diff viewer, installed via bun global (npm: hunkdiff) |

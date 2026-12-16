@@ -8,6 +8,9 @@
           "formatAlt": "d MMMM 'W'ww yyyy",
           "id": "omarchy.clock",
           "verticalFormat": "HH\n—\nmm"
+        },
+        {
+          "id": "omarchy-focus"
         }
       ],
       "centerBegin": [
@@ -17,18 +20,11 @@
       ],
       "centerEnd": [
         {
+          "id": "omarchy.elsewhen",
           "cities": [
             {
               "name": "Madrid",
               "zone": "Europe/Madrid"
-            },
-            {
-              "name": "Dubai",
-              "zone": "Asia/Dubai"
-            },
-            {
-              "name": "Tokyo",
-              "zone": "Asia/Tokyo"
             },
             {
               "name": "Los Angeles",
@@ -37,9 +33,22 @@
             {
               "name": "New York",
               "zone": "America/New_York"
+            },
+            {
+              "name": "Guayaquil",
+              "zone": "America/Guayaquil",
+              "lat": -2.19616,
+              "lon": -79.88621,
+              "region": "Guayas, EC"
+            },
+            {
+              "name": "Santiago",
+              "zone": "America/Santiago",
+              "lat": -33.45694,
+              "lon": -70.64827,
+              "region": "Santiago Metropolitan, CL"
             }
-          ],
-          "id": "omarchy.elsewhen"
+          ]
         },
         {
           "id": "omarchy.weather"

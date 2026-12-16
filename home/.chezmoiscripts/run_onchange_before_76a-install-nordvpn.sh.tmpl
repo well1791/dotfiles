@@ -1,0 +1,44 @@
+{{ template "install-header.sh.tmpl" . }}
+# Install NordVPN (CLI + daemon + GUI with system tray icon)
+# CLI/daemon: https://nordvpn.com/download/linux/ (AUR nordvpn-bin)
+# GUI/tray:   official NordVPN Linux GUI (AUR nordvpn-gui-bin, repo.nordvpn.com deb)
+
+# AUR-only package - Arch family only (install_aur_packages needs the helper from 00)
+if [ "$(get_os_family)" != "arch" ]; then
+    log_info "Not an Arch-family distro - skipping NordVPN"
+    exit 0
+fi
+
+# Skip if CLI + GUI are installed and the daemon is running
+if check_command nordvpn && check_command nordvpn-gui && systemctl is-active --quiet nordvpnd; then
+    log_success "NordVPN already installed and running"
+    exit 0
+fi
+
+log_info "Installing nordvpn-bin and nordvpn-gui-bin (AUR)..."
+install_aur_packages nordvpn-bin nordvpn-gui-bin
+
+if ! check_command nordvpn; then
+    die "NordVPN installation failed"
+fi
+
+# The CLI needs nordvpnd running; it only talks to users in the nordvpn group
+run_privileged systemctl enable --now nordvpnd
+
+if ! id -nG "$USER" | tr ' ' '\n' | grep -qx nordvpn; then
+    run_privileged usermod -aG nordvpn "$USER"
+    log_warn "Added $USER to the nordvpn group - re-login required before the CLI works"
+fi
+
+# The tray icon is drawn by norduserd (spawned by nordvpnd), not the GUI. Its
+# StatusNotifierItem registration can silently fail on first daemon start;
+# toggling the setting off->on forces a re-register (setting stays 'enabled').
+# Fails before re-login (group not active yet) - hence warn, not die.
+if nordvpn set tray off >/dev/null 2>&1 && nordvpn set tray on >/dev/null 2>&1; then
+    log_info "Tray applet enabled (norduserd)"
+else
+    log_warn "Tray not registered yet - after re-login run: nordvpn set tray off; and nordvpn set tray on"
+fi
+
+log_success "NordVPN installed" "$(nordvpn version 2>/dev/null || echo unknown)"
+log_info "  Next: re-login (or reboot), then run 'nordvpn login' and 'nordvpn connect'"

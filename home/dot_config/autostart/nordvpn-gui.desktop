@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=NordVPN
+Comment=Protect your connection with NordVPN (system tray)
+Exec=nordvpn-gui
+Icon=nordvpn-gui
+Terminal=false

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Unified update script for all package managers and tools
 # Updates: system packages, home-manager, uv, rust, nix, devenv, bun, pi extensions,
-#          hunk, little-coder, vortix, slumber, lean-ctx (AUR + upstream check),
+#          hunk, little-coder, vortix, slumber, nordvpn-bin/gui, lean-ctx (AUR + upstream check),
 #          tealdeer cache, flatpak, python-lsp-server, gopls, choose, serena,
 #          absurdctl, sqlit, mergiraf, neo
 # Ends with a warning listing the updates it cannot do itself (MANUAL below).

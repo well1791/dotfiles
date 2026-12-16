@@ -404,6 +404,14 @@ Installed via system package manager (pacman/apt/dnf):
 - Skipped on ephemeral machines; ops doc: [docs/laya-serve.md](docs/laya-serve.md)
 - Update: bump the `LAYA_VERSION` pin in `run_onchange_before_62a-install-laya.sh.tmpl`, then `chezmoi apply` (not covered by `update-all`)
 
+### 35. **[NordVPN](https://nordvpn.com/download/linux/)** - Commercial VPN client (CLI + daemon + GUI tray)
+- AUR packages `nordvpn-bin` (CLI) + `nordvpn-gui-bin` (official NordVPN Linux GUI, from repo.nordvpn.com); daemon `nordvpnd` enabled at install
+- User added to the `nordvpn` group (re-login required before the CLI works)
+- GUI autostarts at login via `~/.config/autostart/nordvpn-gui.desktop` (XDG autostart → `xdg-desktop-autostart.target`)
+- The bar tray icon is drawn by `norduserd` (spawned by `nordvpnd`), not the GUI; its registration can silently fail — if the icon is missing, run `nordvpn set tray off; and nordvpn set tray on` (the install script does this automatically)
+- First use: `nordvpn login`, then `nordvpn connect` (see `ntldr nordvpn`)
+- Update: covered by the system package step in `update-all` (AUR)
+
 **Note:** After installation, restart your shell to ensure all tools are in your PATH.
 
 ## Updating All Packages
@@ -415,7 +423,7 @@ update-all
 ```
 
 This single command updates:
-- ✅ System packages (fish, age, aim-bin, avahi, nss-mdns, podman, podman-compose, distrobox, direnv, helix, ripgrep, yazi, bat, dust, duf, eza, sd, serpl, just, tealdeer, pass, slumber, vortix, openvpn, lazyjira-bin, leaf-markdown-viewer-bin, git-delta, mergiraf, emacs, helium-browser-bin, fuse2) — installed through the distro's own tooling (`omarchy-pkg-add`/`omarchy-pkg-aur-add` on Omarchy, `paru`/`yay` elsewhere)
+- ✅ System packages (fish, age, aim-bin, avahi, nss-mdns, podman, podman-compose, distrobox, direnv, helix, ripgrep, yazi, bat, dust, duf, eza, sd, serpl, just, tealdeer, pass, slumber, vortix, openvpn, nordvpn-bin, nordvpn-gui-bin, lazyjira-bin, leaf-markdown-viewer-bin, git-delta, mergiraf, emacs, helium-browser-bin, fuse2) — installed through the distro's own tooling (`omarchy-pkg-add`/`omarchy-pkg-aur-add` on Omarchy, `paru`/`yay` elsewhere)
 - ✅ hunk (review-first diff viewer, via bun)
 - ✅ little-coder (coding agent for small local models, via bun)
 - ✅ lean-ctx (context intelligence, self-update)
