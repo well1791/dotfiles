@@ -1,0 +1,28 @@
+{{ template "install-header.sh.tmpl" . }}
+# Enable the user daemon after the package is installed.
+
+{{ if .headless -}}
+log_info "Headless machine - skipping opentabletdriver autostart"
+exit 0
+{{ end -}}
+
+if [ "$(get_os_family)" != "arch" ]; then
+    log_info "Not an Arch-family distro - skipping opentabletdriver autostart"
+    exit 0
+fi
+
+if ! check_command otd; then
+    log_info "opentabletdriver not installed; skipping daemon autostart"
+    exit 0
+fi
+
+if is_dry_run; then
+    log_info "[DRY RUN] Would run: systemctl --user enable --now opentabletdriver.service"
+    exit 0
+fi
+
+log_info "Enabling opentabletdriver.service..."
+if ! systemctl --user enable --now opentabletdriver.service; then
+    die "Could not enable opentabletdriver.service; check the user systemd session and retry chezmoi apply"
+fi
+log_success "OpenTabletDriver daemon autostart enabled" "$(get_version otd)"

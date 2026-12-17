@@ -412,6 +412,13 @@ Installed via system package manager (pacman/apt/dnf):
 - First use: `nordvpn login`, then `nordvpn connect` (see `ntldr nordvpn`)
 - Update: covered by the system package step in `update-all` (AUR)
 
+### 36. **[OpenTabletDriver](https://opentabletdriver.net/)** - Userspace tablet driver + configuration GUI
+- AUR package for the **Huion Inspiroy H420X** (`256c:0064`); detection, pen buttons and express keys must be verified on the device
+- GUI: `otd-gui`; user daemon: `opentabletdriver.service`. For pressure, select Artist Mode and clear the tip binding as described in the [Linux FAQ](https://opentabletdriver.net/Wiki/FAQ/Linux#tablet-is-working-but-there-is-no-pressure)
+- **System-wide effects:** the package installs rules that prevent automatic loading of the `wacom` and `hid_uclogic` kernel drivers, potentially affecting other tablets. Its udev rules can hide the physical device from libinput even when the daemon is stopped. Keep a mouse available and verify input after installation.
+- To roll back, disable and stop `opentabletdriver.service` before uninstalling the package. Reconnect the tablet or reboot if input does not return; review any initramfs changes separately.
+- Update: covered by the system package step in `update-all` (AUR)
+
 **Note:** After installation, restart your shell to ensure all tools are in your PATH.
 
 ## Updating All Packages
@@ -423,7 +430,7 @@ update-all
 ```
 
 This single command updates:
-- ✅ System packages (fish, age, aim-bin, avahi, nss-mdns, podman, podman-compose, distrobox, direnv, helix, ripgrep, yazi, bat, dust, duf, eza, sd, serpl, just, tealdeer, pass, slumber, vortix, openvpn, nordvpn-bin, nordvpn-gui-bin, lazyjira-bin, leaf-markdown-viewer-bin, git-delta, mergiraf, emacs, helium-browser-bin, fuse2) — installed through the distro's own tooling (`omarchy-pkg-add`/`omarchy-pkg-aur-add` on Omarchy, `paru`/`yay` elsewhere)
+- ✅ System packages (fish, age, aim-bin, avahi, nss-mdns, podman, podman-compose, distrobox, direnv, helix, ripgrep, yazi, bat, dust, duf, eza, sd, serpl, just, tealdeer, pass, slumber, vortix, openvpn, nordvpn-bin, nordvpn-gui-bin, lazyjira-bin, leaf-markdown-viewer-bin, git-delta, mergiraf, emacs, helium-browser-bin, fuse2, opentabletdriver) — installed through the distro's own tooling (`omarchy-pkg-add`/`omarchy-pkg-aur-add` on Omarchy, `paru`/`yay` elsewhere)
 - ✅ hunk (review-first diff viewer, via bun)
 - ✅ little-coder (coding agent for small local models, via bun)
 - ✅ lean-ctx (context intelligence, self-update)
