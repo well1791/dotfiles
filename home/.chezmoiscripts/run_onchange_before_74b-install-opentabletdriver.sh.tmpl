@@ -1,0 +1,38 @@
+{{ template "install-header.sh.tmpl" . }}
+# Install OpenTabletDriver (userspace tablet driver + GTK GUI)
+# https://opentabletdriver.net
+#
+# Huion H420X (256c:0064) is configured via hidraw and the `otd-gui` GUI.
+# The package installs system-wide udev rules and disables automatic loading
+# of the wacom and hid_uclogic kernel drivers; see README before installing.
+#
+# Lives in the generic directory with an Arch-family guard (AUR package; needs
+# the AUR helper from 00-install-aur-helper). Skips itself on headless machines
+# (.chezmoiignore does not apply to scripts).
+
+{{ if .headless -}}
+log_info "Headless machine - skipping opentabletdriver"
+exit 0
+{{ end -}}
+
+if [ "$(get_os_family)" != "arch" ]; then
+    log_info "Not an Arch-family distro - skipping opentabletdriver"
+    exit 0
+fi
+
+# Skip if already installed
+if log_version otd; then
+    exit 0
+fi
+
+# Install OpenTabletDriver (available in the AUR)
+log_info "Installing opentabletdriver..."
+install_aur_packages opentabletdriver
+
+if ! check_command otd; then
+    die "opentabletdriver installation failed"
+fi
+
+log_success "opentabletdriver installed" "$(get_version otd)"
+log_info "  GUI: otd-gui (mapping, bindings, pressure curves)"
+log_info "  Daemon: user service opentabletdriver.service (enabled by run_onchange_after_74b)"
