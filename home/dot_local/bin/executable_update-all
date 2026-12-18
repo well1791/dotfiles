@@ -3,7 +3,7 @@
 # Updates: system packages, home-manager, uv, rust, nix, devenv, bun, pi extensions,
 #          hunk, little-coder, vortix, slumber, nordvpn-bin/gui, lean-ctx (AUR + upstream check),
 #          opentabletdriver (AUR), tealdeer cache, flatpak, python-lsp-server, gopls, choose,
-#          serena, absurdctl, sqlit, mergiraf, neo
+#          serena, absurdctl, sqlit, mergiraf, neo, twg
 # Ends with a warning listing the updates it cannot do itself (MANUAL below).
 # Note: lean-ctx is an AUR system package (lean-ctx-bin, updated by step 1,
 #       paru/yay); avoid `lean-ctx update`, it replaces the pacman-owned binary
@@ -272,6 +272,16 @@ fi
 if command -v chezmoi >/dev/null 2>&1 && [ -x "$HOME/.local/bin/neo.AppImage" ]; then
     print_status "Updating NEO AppImage..."
     chezmoi apply "$HOME/.local/bin/neo.AppImage" || FAILED=$((FAILED + 1))
+fi
+
+# ============================================================================
+# 17. twg (Atlassian Teamwork Graph CLI - Jira, Confluence, Bitbucket)
+# ============================================================================
+if command -v twg >/dev/null 2>&1; then
+    print_status "Updating twg..."
+    twg upgrade || FAILED=$((FAILED + 1))
+    # Re-link the twg-owned skills under ~/.agents/skills (idempotent repair)
+    twg skills install || FAILED=$((FAILED + 1))
 fi
 
 # ============================================================================
