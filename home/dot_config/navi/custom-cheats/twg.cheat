@@ -1,0 +1,34 @@
+% twg, atlassian, jira, confluence, bitbucket
+
+# Verify auth + connectivity for all products
+twg doctor
+
+# Repair / refresh the twg agent skills (~/.agents/skills/twg*)
+twg skills install
+
+# Let an agent find the right skill reference for a topic
+twg help discover-skills "<topic>"
+
+# Show the exact arguments a command accepts (JSON contract)
+twg help describe "<jira workitem get>"
+
+# Get a Jira work item by key
+twg jira workitem get <PROJ-123>
+
+# Search Jira work items with JQL
+twg jira workitem query
+
+# Log work on a Jira work item (Jira time format, e.g. 2h 30m)
+twg jira workitem worklog add <PROJ-123>
+
+# Comment on a Jira work item
+twg jira workitem comment create <PROJ-123>
+
+# List Bitbucket PRs awaiting my attention
+twg bitbucket inbox
+
+# Watch a Bitbucket pipeline live
+twg bitbucket pipeline tail
+
+# Self-update
+twg upgrade

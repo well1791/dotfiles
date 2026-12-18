@@ -419,6 +419,17 @@ Installed via system package manager (pacman/apt/dnf):
 - To roll back, disable and stop `opentabletdriver.service` before uninstalling the package. Reconnect the tablet or reboot if input does not return; review any initramfs changes separately.
 - Update: covered by the system package step in `update-all` (AUR)
 
+### 37. **[twg](https://developer.atlassian.com/cloud/twg-cli/)** - Atlassian Teamwork Graph CLI (Jira, Confluence, Bitbucket)
+- Single CLI covering Jira, Confluence, and Bitbucket; replaces the retired `atlcli` + `bkt` wrappers
+- Installed via the official installer (`https://teamwork-graph.atlassian.com/cli/install`); binary lands in `~/.local/bin/twg`
+- The install script passes `--skip-login`: first-run consent + OAuth 2.1 need a terminal and a browser, so they cannot run inside `chezmoi apply`
+- First use: `twg login` (OAuth 2.1 in the browser), then `twg doctor` to verify auth
+- Bitbucket is **not** covered by that login (separate token): run `twg setup bitbucket` and confirm the clipboard prompt after creating the token at the URL it opens (Linux needs `wl-paste`, `xclip`, or `xsel`); `twg doctor` then reports Bitbucket connectivity
+- Agent skills: the installer links `twg`, `twg-jira`, `twg-confluence`, `twg-setup` into `~/.agents/skills/` (universal Agent Skills layout, read by pi). **twg-owned links — never `chezmoi add` them**; repair/refresh with `twg skills install` (`update-all` runs it after each upgrade); `twg skills refresh` pulls profile updates once logged in
+- Agent discovery: `twg help <terms>` / `twg help describe "<command path>"` / `twg help discover-skills "<topic>"` instead of guessing command names or flags
+- House rules for agents live in `~/.agents/skills/atlassian-routing/SKILL.md` (`[agent] ` comment prefix, bounded JQL, jq reads)
+- Update: `twg upgrade` + `twg skills install` (run by `update-all`)
+
 **Note:** After installation, restart your shell to ensure all tools are in your PATH.
 
 ## Updating All Packages
@@ -435,6 +446,7 @@ This single command updates:
 - ✅ little-coder (coding agent for small local models, via bun)
 - ✅ lean-ctx (context intelligence, self-update)
 - ✅ NEO AppImage (latest GitHub release via chezmoi)
+- ✅ twg (Atlassian Jira/Confluence/Bitbucket CLI, self-update)
 - ✅ home-manager packages (node, go, gopls)
 - ✅ uv (Python package manager) and uv tools (sqlit, serena, etc.)
 - ✅ Rust (rustup update) and cargo tools (choose)

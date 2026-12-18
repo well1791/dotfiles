@@ -90,7 +90,7 @@ For implementation plans with multiple independent tasks: dispatch subagents per
 
 ## Safety & Infrastructure
 
-- NEVER use raw API calls (`curl`, `wget`, fetch) when a CLI wrapper exists for the service: `bkt` for Bitbucket, `atlcli` for Jira/Confluence. Raw calls leak auth tokens into session logs.
+- NEVER use raw API calls (`curl`, `wget`, fetch) when a CLI wrapper exists for the service: `twg` for Jira, Confluence, and Bitbucket. Raw calls leak auth tokens into session logs.
 - Propagate failures using existing error patterns; never swallow errors silently.
 - Check injection, path traversal, unvalidated input, auth bypass, and secret-leakage risks on changes.
 - Infrastructure work: inspect environment, services, configs, and logs before changing anything.

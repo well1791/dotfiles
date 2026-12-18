@@ -1,0 +1,44 @@
+{{ template "install-header.sh.tmpl" . }}
+# Install twg (Atlassian Teamwork Graph CLI - one CLI for Jira, Confluence, and
+# Bitbucket; replaces the retired atlcli + bkt setup).
+# https://developer.atlassian.com/cloud/twg-cli/getting-started/installation/
+#
+# Installs the binary to ~/.local/bin/twg (already on PATH through the library's
+# load_tool_paths, so the installer does not append to a shell rc file).
+#
+# Login is skipped (--skip-login): first-run consent + OAuth 2.1 need a
+# controlling terminal and a browser. Without the flag the installer opens the
+# login prompt in the middle of `chezmoi apply` (it reads /dev/tty when one
+# exists). The user runs `twg login` once afterwards, plus `twg setup bitbucket`
+# for the Bitbucket commands (a separate token, read from the clipboard);
+# `twg doctor` verifies.
+#
+# Skills are NOT skipped: the installer links the bundled twg / twg-jira /
+# twg-confluence / twg-setup skills into ~/.agents/skills/ (the universal Agent
+# Skills layout that pi reads). Those links are twg-owned - never `chezmoi add`
+# them (same as the omarchy / superwhisper links there). `twg skills install`
+# repairs or refreshes them; update-all runs it after `twg upgrade`.
+# https://developer.atlassian.com/cloud/twg-cli/agents/skills/
+
+{{ if .headless -}}
+log_info "Headless machine - skipping twg (first-time OAuth login needs a browser)"
+exit 0
+{{ end -}}
+
+# check_command, not log_version: log_version probes `--version`, the installer
+# probes `-v`, and only the latter is known to be supported.
+if check_command twg; then
+    log_success "twg already installed" "$(get_version twg -v)"
+    exit 0
+fi
+
+log_info "Installing twg..."
+download_and_run "https://teamwork-graph.atlassian.com/cli/install" "Installing twg..." --skip-login
+
+if ! check_command twg; then die "twg installation failed"; fi
+log_success "twg installed" "$(get_version twg -v)"
+
+# Best-effort auth check; never die here - login is an interactive one-time step
+if ! twg doctor >/dev/null 2>&1 </dev/null; then
+    log_warn "twg is not logged in yet - run 'twg login' in a terminal, then 'twg setup bitbucket' for Bitbucket commands, then 'twg doctor'"
+fi

@@ -163,7 +163,7 @@ After adding, removing, or modifying any CLI tool installation, **all** of these
 
 Write a `.cheat` file at `home/dot_config/navi/custom-cheats/<tool>.cheat` only when at least one applies:
 - **Dynamic selectors** (`$ variable:` lines, e.g. picking a git branch or container) — tldr is static text and can't do this.
-- **Personal/internal tool** with no tldr page (e.g. atlcli, lazyjira, absurd, update-all).
+- **Personal/internal tool** with no tldr page (e.g. twg, lazyjira, absurd, update-all).
 - **Personal or environment-specific commands** beyond tldr basics (e.g. emacs elpaca/meow, home-manager flake path).
 
 For a generic public tool already on tldr (devenv, duf, nix, zoxide, ...), skip the cheat and run `ntldr <tool>` (fish alias for `navi --tldr <tool>`) instead.
@@ -212,6 +212,7 @@ $ variable: <command that produces selectable options> | fzf
 | opentabletdriver | AUR helper | Userspace tablet driver + GUI (`otd-gui`) for the Huion H420X (`256c:0064`); generic install and enable scripts have headless and Arch-family guards. User service: `opentabletdriver.service`. The package installs system-wide `wacom` and `hid_uclogic` modprobe overrides and udev rules that can hide supported physical devices from libinput even when the daemon is stopped. Detection, express keys and pressure need device testing; see README for rollback considerations. Updated by `update-all` step 1. |
 | sqlit | uv | Installed via uv tool with mssql-python driver |
 | lazyjira | — | Standalone Go binary; uses Jira REST API directly |
+| twg | — | Atlassian Teamwork Graph CLI — one CLI for Jira, Confluence, and Bitbucket; replaces the retired atlcli + bkt. Official installer via `run_onchange_before_78a-install-twg` with `--skip-login` (OAuth needs a TTY + browser, so it cannot run inside `chezmoi apply`; skipped on headless). Run `twg login` once manually, `twg doctor` verifies auth. The installer links the bundled `twg` / `twg-jira` / `twg-confluence` / `twg-setup` skills into `~/.agents/skills/` (universal Agent Skills layout that pi reads, like the omarchy/superwhisper links there) — **twg-owned, never `chezmoi add`**. Updated by `update-all` step 17 (`twg upgrade` + `twg skills install`). House rules for agents: the `atlassian-routing` skill (`~/.agents/skills/`). |
 | hunk | bun | Review-first terminal diff viewer, installed via bun global (npm: hunkdiff) |
 | little-coder | bun, node (nix/home-manager) | pi-based coding agent tuned for small local models; installed via bun global (npm: little-coder); wrapper at `~/.pi/agent/bin/little-coder` execs the launcher under `~/.nix-profile/bin/node` so direnv/devenv-forced old Node can't trip the Node ≥ 22.19 preflight. **Currently skipped** by an explicit `exit 0` at the top of its script (its `bun add -g` stopped the first bootstrap, not yet diagnosed). |
 | delta | — | Syntax-highlighting pager for git; installed via system package `git-delta`, configured as the default `core.pager` in `dot_gitconfig.tmpl` |
