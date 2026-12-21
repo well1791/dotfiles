@@ -26,7 +26,7 @@ description: House rules for every Atlassian (Jira, Confluence, Bitbucket) actio
 | Jira work item | `twg jira workitem get` · `query` (JQL) · `search` (fuzzy) · `comment create` · `transition` · `worklog add` |
 | Sprint / board | `twg jira sprint snapshot` · `twg jira board sprints query` |
 | Confluence page | `twg confluence content get` · `search query` (CQL) |
-| Bitbucket PR | `twg bitbucket pull-requests get` · `diff` · `comment create` · `merge` |
+| Bitbucket PR | `twg bitbucket pull-requests get` · `diff` · `comment query` (recipe below) · `comment create` · `merge` |
 | Pipeline | `twg bitbucket pipeline tail` · `latest-failure` |
 | PRs needing my attention | `twg bitbucket inbox` |
 
@@ -41,3 +41,21 @@ description: House rules for every Atlassian (Jira, Confluence, Bitbucket) actio
 7. **Discover valid transitions before transitioning** (`twg jira workitem transitions query`).
 8. **JSM projects use `twg jsm request create`**, not `twg jira workitem create`.
 9. **Avoid credit-costing commands for routine work.** Commands marked **Enriched** burn Rovo credits (`twg rovo search`, `twg context *`, `twg work *`, graph `twg pull-requests *`, `twg jira workitem similar`, and flag-gated enrichment like `--include-slack`). Use the Free `twg jira|confluence|bitbucket ...` commands unless enrichment is explicitly requested.
+10. **Never read `twg bitbucket pull-requests comment query <PR_ID>` raw — always pipe through the recipe below.** Raw output is full JSON envelopes (rendered HTML, links, metadata) for every comment, including deleted ones — noise that burns tokens. The filter returns only non-deleted comments, reduced to 5 fields (id, message, author, type, inline anchor).
+
+## Recipe: `bitbucket pull-requests comment query` output filter
+
+```sh
+twg bitbucket pull-requests comment query <PR_ID> | tail -n +3 | jq '[.[] | select(.deleted != true) | {
+  comment_id: .id,
+  comment_message: (if (.content.raw // "") != "" then .content.raw else .content.html end),
+  user_nickname: .user.nickname,
+  comment_type: .type,
+  inline: .inline
+}]'
+```
+
+- `tail -n +3` skips the 2-line twg banner; the JSON array starts at line 3.
+- `comment_message` prefers markdown (`content.raw`), falls back to `content.html`.
+- `inline` is `null` for general comments; file/line anchor for inline ones.
+- If jq errors or returns empty, the banner may be absent in the current twg version — inspect the output byte-capped (`| head -c 600`) and drop the `tail` if line 1 is already `[`.
