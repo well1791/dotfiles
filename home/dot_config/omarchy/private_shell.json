@@ -67,11 +67,12 @@
       ],
       "right": [
         {
-          "hidden": [],
           "id": "omarchy.tray",
           "pinned": [
-            "Teams for Linux_status_icon_1"
-          ]
+            "Teams for Linux_status_icon_1",
+            "NordVPN"
+          ],
+          "hidden": []
         },
         {
           "id": "omarchy.keyboard-layout"
