@@ -6,7 +6,7 @@ Personal dotfiles repository managed with [chezmoi](https://chezmoi.io). Source 
 
 - **Shell:** fish
 - **Terminal:** ghostty
-- **Editors:** emacs (primary, meow), helix (fallback), doom-emacs (legacy)
+- **Editors:** emacs (primary, Spacemacs holy mode), helix (fallback), doom-emacs (legacy)
 - **Key-remapper:** kanata
 - **AI Agent:** pi (terminal coding agent)
 - **Fuzzy finder:** television (replaces fzf for shell integration)
@@ -164,7 +164,7 @@ After adding, removing, or modifying any CLI tool installation, **all** of these
 Write a `.cheat` file at `home/dot_config/navi/custom-cheats/<tool>.cheat` only when at least one applies:
 - **Dynamic selectors** (`$ variable:` lines, e.g. picking a git branch or container) — tldr is static text and can't do this.
 - **Personal/internal tool** with no tldr page (e.g. twg, lazyjira, absurd, update-all).
-- **Personal or environment-specific commands** beyond tldr basics (e.g. emacs elpaca/meow, home-manager flake path).
+- **Personal or environment-specific commands** beyond tldr basics (e.g. kanata layers, home-manager flake path).
 
 For a generic public tool already on tldr (devenv, duf, nix, zoxide, ...), skip the cheat and run `ntldr <tool>` (fish alias for `navi --tldr <tool>`) instead.
 
@@ -200,7 +200,7 @@ $ variable: <command that produces selectable options> | fzf
 | navi | fzf (system) | Uses fzf as pipe filter backend. Cannot use television (TUI, not a unix filter). |
 | devenv | nix, home-manager | Declared in `home.nix` home.packages; tracks nixpkgs, updated via `update-all`'s `home-manager switch` step |
 | direnv | — | Auto-loads .envrc; integrates with devenv for automatic shell activation |
-| pi | — | Terminal coding agent; native system package `pi-coding-agent` (Omarchy repo, self-contained binary — no Node/bun), installed by `run_onchange_after_60-install-pi.sh`; extensions updated via `update-all` step 12 (`pi update --extensions`), binary via system packages. The packaged binary is bun-compiled (pi reports `/$bunfs/root/pi`), so `pi update --self`/`--all` refuse to self-update — the `selfUpdateCommand` setting in `dot_pi/agent/settings.json` delegates binary updates to `paru -S --noconfirm pi-coding-agent` (runs only when pi.dev reports a newer release). Retired the old bun-global install + `~/.pi/agent/bin/pi` nix-node wrapper (bun's global tree vanished → `MODULE_NOT_FOUND`). `dot_pi/agent/extensions/omarchy/` holds the Omarchy-bundle slot with backdrop+footer only (symlinked to `/usr/share/omarchy/default/agents/pi`) — Omarchy's web tools are skipped because the `pi-smart-*` npm packages own those tool names and pi hard-errors on duplicates. |
+| pi | — | Terminal coding agent; native system package `pi-coding-agent` (Omarchy repo, self-contained binary — no Node/bun), installed by `run_onchange_after_60-install-pi.sh`; extensions updated via `update-all` step 12 (`pi update --extensions`), binary via system packages. The packaged binary is bun-compiled (pi reports `/$bunfs/root/pi`), so `pi update --self`/`--all` refuse to self-update — the `selfUpdateCommand` setting in `dot_pi/agent/settings.json` delegates binary updates to `paru -S --noconfirm pi-coding-agent` (runs only when pi.dev reports a newer release). Pi rewrites `settings.json` at runtime (`extensionChangelogVersions` bumps on every `pi update --extensions`, plus its own JSON formatting — multi-line arrays, no trailing newline), so re-adopt the live target into the chezmoi source after extension updates instead of hand-editing, or `chezmoi diff` shows permanent drift. Retired the old bun-global install + `~/.pi/agent/bin/pi` nix-node wrapper (bun's global tree vanished → `MODULE_NOT_FOUND`). `dot_pi/agent/extensions/omarchy/` holds the Omarchy-bundle slot with backdrop+footer only (symlinked to `/usr/share/omarchy/default/agents/pi`) — Omarchy's web tools are skipped because the `pi-smart-*` npm packages own those tool names and pi hard-errors on duplicates. |
 | distrobox | podman | Container manager that uses podman as backend |
 | fuse-overlayfs | podman | Rootless podman overlay mount helper — REQUIRED by `~/.config/containers/storage.conf` (`mount_program`); the graphroot at `/mnt/storage/containers/storage` stores layer whiteouts in fuse (`.wh.*`) format, so native kernel overlay cannot mount those layers (phantom files break container boots). Installed by `run_onchange_before_53-install-fuse-overlayfs.sh.tmpl`. |
 | podman-compose | podman | docker-compose-compatible multi-container orchestrator for podman |
@@ -225,7 +225,7 @@ $ variable: <command that produces selectable options> | fzf
 | gopls | nix, home-manager | Go LSP; declared in `~/.config/home-manager/home.nix` |
 | postgresql | nix, home-manager | User-level instance for Absurd; declared in home.nix, systemd user service on port 5433 |
 | absurdctl | uv, postgresql | Durable workflow CLI; installed via `uv tool install`, connects to user-level postgres on port 5433 |
-| emacs | (standalone) | Primary editor; meow modal layer; packages managed by elpaca (`M-x elpaca-update-all` inside Emacs), NOT via `update-all`. Binary updated by system package step. |
+| emacs | (standalone) | Primary editor: Spacemacs develop clone at `~/.emacs.d` — upstream-managed (not chezmoi-tracked), `git -C ~/.emacs.d pull --ff-only` via `update-all` step 18. Chezmoi tracks only `~/.spacemacs` (`home/dot_spacemacs`, holy mode — no evil). Direct launch (no daemon, no client plumbing); packages managed by Spacemacs itself (package.el) on first launch. Emacs binary updated by the system package step. |
 | helium-browser | — | GUI web browser (Chromium-based, by imput); system package `helium-browser-bin` via the Omarchy/CachyOS repo or AUR, installed by `run_onchange_before_02-install-helium-browser.sh.tmpl` (generic dir + Arch guard so it runs early; `arch/` scripts sort last), updated by `update-all` step 1. Skipped on headless machines. |
 | kanata | udev, uinput group | Keyboard remapper; AUR package `kanata-bin` (upstream prebuilt) via `run_onchange_before_01-install-kanata.sh.tmpl` (generic dir + Arch guard, runs right after the AUR helper). The script also writes kanata's documented udev rule (`/etc/udev/rules.d/99-input.rules`, `MODE=0660 GROUP=uinput`, `static_node=uinput`) and adds the user to `uinput` — a re-login is needed before `systemctl --user enable --now kanata.service` works. Config is an external git repo; the user unit is chezmoi-managed. Skipped on headless machines. |
 | neo | chezmoi, fuse2 (Arch) | GUI word processor; upstream Linux AppImage managed from GitHub releases with a desktop launcher, refreshed via `update-all`; Arch-family FUSE 2 dependency is installed by `arch/run_onchange_before_80-install-fuse2.sh.tmpl`; skipped on headless and ephemeral machines. |
