@@ -3,13 +3,13 @@
 # Updates: system packages, home-manager, uv, rust, nix, devenv, bun, pi extensions,
 #          hunk, little-coder, vortix, slumber, nordvpn-bin/gui, lean-ctx (AUR + upstream check),
 #          opentabletdriver (AUR), tealdeer cache, flatpak, python-lsp-server, gopls, choose,
-#          serena, absurdctl, sqlit, mergiraf, neo, twg
+#          serena, absurdctl, sqlit, mergiraf, neo, twg, spacemacs (git pull)
 # Ends with a warning listing the updates it cannot do itself (MANUAL below).
 # Note: lean-ctx is an AUR system package (lean-ctx-bin, updated by step 1,
 #       paru/yay); avoid `lean-ctx update`, it replaces the pacman-owned binary
 #       and rewrites shell hooks and the lean-ctx block in ~/.pi/agent/AGENTS.md.
-# Note: emacs is a system package (updated by step 1, paru/pacman); its
-#       elpaca packages update inside Emacs via `M-x elpaca-update-all`, not here.
+# Note: emacs is a system package (updated by step 1, paru/pacman); spacemacs
+#       itself is an upstream git clone at ~/.emacs.d updated by step 18.
 # Note: leaf is an AUR system package (updated by step 1, paru/pacman);
 #       avoid `leaf --update`, it installs a shadow binary outside pacman.
 # Note: pi is a system package (pi-coding-agent, omarchy repo; updated by
@@ -285,6 +285,14 @@ if command -v twg >/dev/null 2>&1; then
 fi
 
 # ============================================================================
+# 18. Spacemacs (upstream git clone at ~/.emacs.d)
+# ============================================================================
+if [ -d "$HOME/.emacs.d/.git" ]; then
+    print_status "Updating spacemacs..."
+    git -C "$HOME/.emacs.d" pull --ff-only || FAILED=$((FAILED + 1))
+fi
+
+# ============================================================================
 # Summary
 # ============================================================================
 echo ""
@@ -294,9 +302,7 @@ else
     print_error "$FAILED update(s) failed. Check the output above for details."
 fi
 
-# Updates this script cannot do itself: the standing one plus anything collected above
-MANUAL="${MANUAL}  - Emacs: M-x elpaca-update-all (elpaca packages are not managed here)
-"
+# Updates this script cannot do itself: anything collected above
 print_warning "Manual updates left to do:"
 printf '%s' "$MANUAL"
 

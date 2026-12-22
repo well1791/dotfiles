@@ -348,13 +348,16 @@ Installed via system package manager (pacman/apt/dnf):
 - Review auto-solved conflicts: `mergiraf review <merge_id>`
 - Update: `sudo pacman -Syu` (or your distro's update command)
 
-### 28. **[Emacs](https://www.gnu.org/software/emacs/)** - Extensible editor (primary)
-- Primary editor with [meow](https://github.com/meow-edit/meow) modal layer (selection-first, Helix/Kakoune-style) and a custom `ijkl` navigation cluster
-- Config: `~/.config/emacs/{early-init.el,init.el}`; packages managed by [elpaca](https://github.com/progfolio/elpaca) (async, git-based)
-- Daemon: systemd user service (`~/.config/systemd/user/emacs.service`); connect via `emacsclient -c` (GUI) or `emacsclient -nw` (terminal)
-- `$EDITOR` = `emacsclient -nw -a emacs` (terminal frame); helix retained as fallback
-- Installed via system package manager (`emacs`); install script: `run_onchange_before_70c-install-emacs.sh.tmpl` (also pulls `typescript-language-server`, `bash-language-server`, `nil`)
-- Update: `sudo pacman -Syu` (system package). Elpaca packages update **inside** Emacs: `M-x elpaca-update-all`
+### 28. **[Spacemacs](https://www.spacemacs.org/)** - Emacs distribution (primary editor)
+- Spacemacs `develop` clone at `~/.emacs.d` — upstream-managed (never chezmoi-tracked), updated by `update-all` step 18 (`git -C ~/.emacs.d pull --ff-only`); the emacs binary itself updates with system packages (step 1)
+- User config `~/.spacemacs` is chezmoi-tracked (`home/dot_spacemacs`), pre-seeded from Spacemacs' own template — no first-launch questionnaire; packages install automatically on first launch
+- Holy mode: standard Emacs keybindings (no evil/vim)
+- Launch `emacs` (GUI) or `emacs -nw` (terminal); close with `C-x C-c`
+- Install script: `run_onchange_before_70c-install-emacs.sh.tmpl` (also pulls `typescript-language-server`, `bash-language-server`, `nil`)
+- `$EDITOR` is helix (see `editor.fish`); emacs is not the shell editor
+- Packages: update occasionally with `M-x configuration-layer/update-packages` (interactive, then restart) — `update-all` step 18 only pulls the Spacemacs git checkout, not installed packages
+- Spacemacs appends Customize (`M-x customize-save-customized`) settings to `~/.spacemacs`; re-adopt those into `home/dot_spacemacs` or the next `chezmoi apply` reverts them
+- Other machines: verify `~/.emacs.d` (the Spacemacs clone) exists BEFORE applying this repo — `.chezmoiremove` deletes the old `~/.config/emacs` first, and nothing re-clones Spacemacs automatically
 
 ### 29. **[choose](https://github.com/theryangeary/choose)** - Human-friendly alternative to `cut` and `awk`
 - Fast, terse field selection: Python-style slices, negative indexing, regex field separators
