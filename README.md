@@ -206,6 +206,7 @@ Installed via system package manager (pacman/apt/dnf):
 - **[tealdeer](https://tealdeer-rs.github.io/tealdeer/)** - Fast tldr client in Rust (`tldr`)
 - **[pass](https://www.passwordstore.org/)** - Standard Unix password manager (GPG-encrypted, git-tracked)
 - **[gitu](https://github.com/altsem/gitu)** - TUI Git client inspired by Magit
+- **[GitHub CLI](https://github.com/cli/cli)** - Official GitHub CLI (`gh`): pull requests, issues, and releases from the terminal
 - Update: `sudo pacman -Syu` (or your distro's update command)
 
 ### 12. **[direnv](https://direnv.net)** - Auto-load environment on cd
@@ -433,6 +434,14 @@ Installed via system package manager (pacman/apt/dnf):
 - House rules for agents live in `~/.agents/skills/atlassian-routing/SKILL.md` (`[agent] ` comment prefix, bounded JQL, jq reads)
 - Update: `twg upgrade` + `twg skills install` (run by `update-all`)
 
+### 38. **[pdf-inspector](https://firecrawl.github.io/pdf-inspector/)** - PDF to Markdown converter (Firecrawl)
+- Rust core: document classification, reading order, table extraction, CID font decoding
+- Outputs clean Markdown (headings, tables, links) — better than `pdftotext` for agent/LLM consumption
+- Native-text PDFs only (no OCR); `pdf-inspector detect file.pdf --json` classifies before parsing
+- Installed via bun global: `bun install -g @firecrawl/pdf-inspector`
+- Agent rule: prefer over `pdftotext` (see `~/.pi/agent/APPEND_SYSTEM.md`)
+- Update: `bun install -g @firecrawl/pdf-inspector` (or `update-all`)
+
 **Note:** After installation, restart your shell to ensure all tools are in your PATH.
 
 ## Updating All Packages
@@ -447,6 +456,7 @@ This single command updates:
 - ✅ System packages (fish, age, aim-bin, avahi, nss-mdns, podman, podman-compose, distrobox, direnv, helix, ripgrep, yazi, bat, dust, duf, eza, sd, serpl, just, tealdeer, pass, slumber, vortix, openvpn, nordvpn-bin, nordvpn-gui-bin, lazyjira-bin, leaf-markdown-viewer-bin, git-delta, mergiraf, emacs, helium-browser-bin, fuse2, opentabletdriver) — installed through the distro's own tooling (`omarchy-pkg-add`/`omarchy-pkg-aur-add` on Omarchy, `paru`/`yay` elsewhere)
 - ✅ hunk (review-first diff viewer, via bun)
 - ✅ little-coder (coding agent for small local models, via bun)
+- ✅ pdf-inspector (Firecrawl PDF → Markdown, via bun)
 - ✅ lean-ctx (context intelligence, self-update)
 - ✅ NEO AppImage (latest GitHub release via chezmoi)
 - ✅ twg (Atlassian Jira/Confluence/Bitbucket CLI, self-update)

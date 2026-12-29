@@ -105,3 +105,10 @@ Seven models. Pick per subtask by complexity, scope, ambiguity, specialization, 
 | Architecture, planning, ambiguity, independent verification, visual/UI | GPT-6.1 Terra | GLM-5.4; GLM-5.3-Flash for vision-only | — |
 
 Escalate only when: root cause not found, requirements conflict or stay ambiguous, multiple architectural boundaries are hit, verification fails repeatedly, or the task exceeds the model's demonstrated capability. Never for missing context, wrong tool use, or a thin spec — fix those first. Paths: Flash → MAI Code 2 → Terra; Luna → Terra (reasoning) or MAI Code 2 (implementation); GLM-5.3-Flash → GLM-5.4. Every GLM-5.x call reasons and cannot disable it — never route trivial transforms to 5.3/5.4.
+
+## PDF Reading
+
+- Prefer `pdf-inspector file.pdf` (Firecrawl) over `pdftotext` for reading PDFs: clean Markdown output (headings, tables, multi-column reading order) suited for agent consumption.
+- `pdf-inspector detect file.pdf --json` classifies TextBased/Scanned/ImageBased/Mixed first when in doubt; `--json` gives structured output.
+- No OCR: scanned PDFs yield nothing useful from either tool — say so instead of dumping empty output.
+- Escalate to pdftotext only if pdf-inspector is missing or fails on a malformed PDF.

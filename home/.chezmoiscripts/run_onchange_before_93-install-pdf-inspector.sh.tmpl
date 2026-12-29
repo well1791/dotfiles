@@ -1,0 +1,13 @@
+{{ template "install-header.sh.tmpl" . }}
+# Install pdf-inspector (Firecrawl PDF → Markdown CLI)
+# https://firecrawl.github.io/pdf-inspector / https://github.com/firecrawl/pdf-inspector
+
+if log_version pdf-inspector; then exit 0; fi
+
+require_command bun "bun is required to install pdf-inspector (npm package: @firecrawl/pdf-inspector)"
+
+log_info "Installing pdf-inspector..."
+bun install -g @firecrawl/pdf-inspector
+
+if ! check_command pdf-inspector; then die "pdf-inspector installation failed"; fi
+log_success "pdf-inspector installed" "$(get_version pdf-inspector)"
